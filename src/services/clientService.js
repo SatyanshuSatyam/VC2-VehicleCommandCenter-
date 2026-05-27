@@ -1,0 +1,2 @@
+import api from './api';
+export const clientService = { getAll:()=>api.get('/clients'), getById:(id)=>api.get('/clients/'+id), create:(d)=>api.post('/clients',d), update:(id,d)=>api.put('/clients/'+id,d), delete:(id)=>api.delete('/clients/'+id) };

@@ -1,0 +1,23 @@
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
+
+:root {
+  --vc2-navy:      #0d1b3e;
+  --vc2-blue:      #1a3a6b;
+  --vc2-accent:    #e63946;
+  --vc2-gold:      #f4a261;
+  --vc2-teal:      #2a9d8f;
+  --vc2-green:     #2d6a4f;
+  --vc2-bg:        #f0f2f8;
+  --vc2-surface:   #ffffff;
+  --vc2-border:    #dde3f0;
+  --vc2-text:      #1a1a2e;
+  --vc2-muted:     #6b7280;
+  font-family: 'DM Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--vc2-bg); color: var(--vc2-text); font-family: 'DM Sans', sans-serif; }
+h1, h2, h3, h4, .display { font-family: 'Rajdhani', sans-serif; }
+::-webkit-scrollbar        { width: 6px; height: 6px; }
+::-webkit-scrollbar-track  { background: transparent; }
+::-webkit-scrollbar-thumb  { background: var(--vc2-blue); border-radius: 3px; }

@@ -1,0 +1,6 @@
+const { Driver, Trip } = require('../models');
+exports.getAllDrivers  = async (req, res, next) => { try { const d = await Driver.findAll({ order: [['name','ASC']] }); res.json({ success:true, data:d }); } catch(e){next(e);} };
+exports.getDriverById = async (req, res, next) => { try { const d = await Driver.findByPk(req.params.id, { include:[{model:Trip,as:'trips',limit:10,order:[['startDateTime','DESC']]}] }); if(!d) return res.status(404).json({success:false,message:'Driver not found'}); res.json({success:true,data:d}); } catch(e){next(e);} };
+exports.createDriver  = async (req, res, next) => { try { const d = await Driver.create(req.body); res.status(201).json({success:true,data:d}); } catch(e){next(e);} };
+exports.updateDriver  = async (req, res, next) => { try { const d = await Driver.findByPk(req.params.id); if(!d) return res.status(404).json({success:false,message:'Driver not found'}); await d.update(req.body); res.json({success:true,data:d}); } catch(e){next(e);} };
+exports.deleteDriver  = async (req, res, next) => { try { const d = await Driver.findByPk(req.params.id); if(!d||d.status==='on-trip') return res.status(400).json({success:false,message:'Cannot delete'}); await d.destroy(); res.json({success:true,message:'Driver deleted'}); } catch(e){next(e);} };

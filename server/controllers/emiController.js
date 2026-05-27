@@ -1,0 +1,3 @@
+const { EMIPayment } = require('../models');
+exports.getByVehicle = async (req, res, next) => { try { const d = await EMIPayment.findAll({ where:{vehicleId:req.params.vehicleId}, order:[['installmentNumber','ASC']] }); res.json({success:true,data:d}); } catch(e){next(e);} };
+exports.markPaid     = async (req, res, next) => { try { const p = await EMIPayment.findByPk(req.params.id); if(!p) return res.status(404).json({success:false,message:'Not found'}); await p.update({paidDate:req.body.paidDate||new Date(),transactionId:req.body.transactionId}); res.json({success:true,data:p}); } catch(e){next(e);} };

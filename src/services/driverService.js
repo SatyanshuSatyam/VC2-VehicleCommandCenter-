@@ -1,0 +1,2 @@
+import api from './api';
+export const driverService = { getAll:()=>api.get('/drivers'), getById:(id)=>api.get('/drivers/'+id), create:(d)=>api.post('/drivers',d), update:(id,d)=>api.put('/drivers/'+id,d), delete:(id)=>api.delete('/drivers/'+id) };

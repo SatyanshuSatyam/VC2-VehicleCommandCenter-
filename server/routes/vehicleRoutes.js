@@ -1,0 +1,10 @@
+const r = require('express').Router();
+const c = require('../controllers/vehicleController');
+const { protect } = require('../middleware/authMiddleware');
+r.get('/',              protect, c.getAllVehicles);
+r.get('/profitability', protect, c.getVehicleProfitability);
+r.get('/:id',           protect, c.getVehicleById);
+r.post('/',             protect, c.createVehicle);
+r.put('/:id',           protect, c.updateVehicle);
+r.delete('/:id',        protect, c.deleteVehicle);
+module.exports = r;

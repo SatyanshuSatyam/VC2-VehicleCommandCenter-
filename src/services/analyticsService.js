@@ -1,0 +1,2 @@
+import api from './api';
+export const analyticsService = { getDashboard:()=>api.get('/analytics/dashboard'), getMonthly:(y)=>api.get('/analytics/monthly',{params:{year:y}}), getBreakEven:()=>api.get('/analytics/break-even'), getDailyLog:(p)=>api.get('/analytics/daily-log',{params:p}) };

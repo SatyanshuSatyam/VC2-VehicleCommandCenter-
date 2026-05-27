@@ -1,0 +1,5 @@
+const { Booking, Vehicle, Client, Trip } = require('../models');
+exports.getAllBookings  = async (req, res, next) => { try { const d = await Booking.findAll({include:[{model:Vehicle,as:'vehicle'},{model:Client,as:'client'}],order:[['startDate','DESC']]}); res.json({success:true,data:d}); } catch(e){next(e);} };
+exports.getBookingById = async (req, res, next) => { try { const d = await Booking.findByPk(req.params.id,{include:[{model:Vehicle,as:'vehicle'},{model:Client,as:'client'},{model:Trip,as:'trips'}]}); if(!d) return res.status(404).json({success:false,message:'Not found'}); res.json({success:true,data:d}); } catch(e){next(e);} };
+exports.createBooking  = async (req, res, next) => { try { const d = await Booking.create(req.body); res.status(201).json({success:true,data:d}); } catch(e){next(e);} };
+exports.updateBooking  = async (req, res, next) => { try { const d = await Booking.findByPk(req.params.id); if(!d) return res.status(404).json({success:false,message:'Not found'}); await d.update(req.body); res.json({success:true,data:d}); } catch(e){next(e);} };
