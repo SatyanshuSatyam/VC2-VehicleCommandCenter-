@@ -2,6 +2,7 @@ import { Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Box
 import { useNavigate, useLocation } from 'react-router-dom';
 import DashboardIcon     from '@mui/icons-material/Dashboard';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
+import AnalyticsIcon from '@mui/icons-material/Analytics';
 import PersonIcon        from '@mui/icons-material/Person';
 import PeopleIcon        from '@mui/icons-material/People';
 import BookOnlineIcon    from '@mui/icons-material/BookOnline';
@@ -11,6 +12,7 @@ import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 
 const NAV = [
   { label:'Dashboard',     path:'/',          icon:<DashboardIcon /> },
+  { label:'Analytics',     path:'/analytics', icon:<AnalyticsIcon /> },
   { label:'Vehicles',      path:'/vehicles',  icon:<DirectionsCarIcon /> },
   { label:'Drivers',       path:'/drivers',   icon:<PersonIcon /> },
   { label:'Clients',       path:'/clients',   icon:<PeopleIcon /> },

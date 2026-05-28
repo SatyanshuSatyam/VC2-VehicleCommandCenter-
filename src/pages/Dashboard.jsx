@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Grid, Typography, Box, Divider } from '@mui/material';
+import { useState, useEffect, useMemo } from 'react';
+import { Typography, Box } from '@mui/material';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import TrendingUpIcon    from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon  from '@mui/icons-material/TrendingDown';
@@ -9,53 +9,93 @@ import MetricCard        from '../components/common/MetricCard';
 import LoadingSpinner    from '../components/common/LoadingSpinner';
 import IncomeExpenseChart from '../components/charts/IncomeExpenseChart';
 import BreakEvenChart    from '../components/charts/BreakEvenChart';
-import { analyticsService } from '../services/analyticsService';
+import { bookingService } from '../services/bookingService';
+import { tripService } from '../services/tripService';
+import { expenseService } from '../services/expenseService';
+import { vehicleService } from '../services/vehicleService';
+import { emiService } from '../services/emiService';
 import { formatCurrency } from '../utils/formatters';
 
+const KPICard = MetricCard;
+
 const Dashboard = () => {
-  const [summary, setSummary] = useState(null);
-  const [monthly, setMonthly] = useState([]);
-  const [breakEven, setBreakEven] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [bookings, setBookings] = useState([]);
+  const [trips, setTrips] = useState([]);
+  const [expenses, setExpenses] = useState([]);
+  const [vehicles, setVehicles] = useState([]);
+  const [emis, setEmis] = useState([]);
 
   useEffect(() => {
+    setLoading(true);
     Promise.all([
-      analyticsService.getDashboard(),
-      analyticsService.getMonthly(new Date().getFullYear()),
-      analyticsService.getBreakEven(),
-    ]).then(([s,m,b]) => {
-      setSummary(s.data.data); setMonthly(m.data.data); setBreakEven(b.data.data);
-    }).finally(() => setLoading(false));
+      bookingService.getAll(),
+      tripService.getAll(),
+      expenseService.getAll(),
+      vehicleService.getAll(),
+      emiService.getAll(),
+    ]).then(([b,t,e,v,emi]) => {
+      setBookings(b.data.data || []);
+      setTrips(t.data.data || []);
+      setExpenses(e.data.data || []);
+      setVehicles(v.data.data || []);
+      setEmis(emi.data.data || []);
+    }).catch(()=>{}).finally(()=>setLoading(false));
   }, []);
 
-  if (loading) return <LoadingSpinner msg="Initialising command center..." />;
+  const totalRevenue = useMemo(() => bookings.filter(b=>b.status==='completed').reduce((s,b)=>s + (parseFloat(b.fare)||0),0), [bookings]);
+  const totalExpenses = useMemo(() => expenses.reduce((s,x)=>s + (parseFloat(x.amount)||0),0), [expenses]);
+  const netProfit = totalRevenue - totalExpenses;
+  const activeVehicles = vehicles.filter(v=>v.status==='available').length;
 
-  const profit = summary?.netProfit ?? 0;
+  const recentBookings = bookings.sort((a,b)=> new Date(b.createdAt) - new Date(a.createdAt)).slice(0,5);
+  const recentTrips = trips.sort((a,b)=> new Date(b.startDate) - new Date(a.startDate)).slice(0,5);
+
+  if (loading) return <LoadingSpinner msg="Loading dashboard data..." />;
 
   return (
-    <Box>
-      <Box sx={{ mb:3 }}>
-        <Typography sx={{ fontFamily:'Rajdhani', fontWeight:700, fontSize:26, color:'var(--vc2-navy)', letterSpacing:1 }}>
-          COMMAND DASHBOARD
-        </Typography>
-        <Typography variant="body2" color="text.secondary">Live fleet overview — all figures in INR</Typography>
-      </Box>
+    <Box style={{ display:'grid', gridTemplateColumns:'1fr', gap:'1.5rem', padding:'1.5rem', width:'100%', boxSizing:'border-box' }}>
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))', gap:'1rem' }}>
+        <KPICard title="Total Revenue" value={formatCurrency(totalRevenue)} icon={<TrendingUpIcon fontSize="inherit" />} color="green" />
+        <KPICard title="Total Expenses" value={formatCurrency(totalExpenses)} icon={<TrendingDownIcon fontSize="inherit" />} color="red" />
+        <KPICard title="Net Profit" value={formatCurrency(netProfit)} icon={netProfit>=0 ? <TrendingUpIcon /> : <TrendingDownIcon />} color="blue" />
+        <KPICard title="Active Vehicles" value={activeVehicles} icon={<DirectionsCarIcon />} color="amber" />
+      </div>
 
-      <Grid container spacing={2} mb={3}>
-        <Grid item xs={12} sm={6} md={3}><MetricCard title="Total Revenue"      value={formatCurrency(summary?.totalIncome)}   icon={<TrendingUpIcon  fontSize="inherit"/>} accent /></Grid>
-        <Grid item xs={12} sm={6} md={3}><MetricCard title="Total Expenses"     value={formatCurrency(summary?.totalExpenses)} icon={<TrendingDownIcon fontSize="inherit"/>} /></Grid>
-        <Grid item xs={12} sm={6} md={3}><MetricCard title="Net Profit"         value={formatCurrency(profit)}                 icon={profit>=0?<TrendingUpIcon fontSize="inherit"/>:<TrendingDownIcon fontSize="inherit"/>} /></Grid>
-        <Grid item xs={12} sm={6} md={3}><MetricCard title="Pending EMI"        value={formatCurrency(summary?.pendingEMI)}    icon={<TrendingDownIcon fontSize="inherit"/>} /></Grid>
-        <Grid item xs={12} sm={6} md={3}><MetricCard title="Available Vehicles" value={summary?.availableVehicles??0}          icon={<DirectionsCarIcon fontSize="inherit"/>} /></Grid>
-        <Grid item xs={12} sm={6} md={3}><MetricCard title="On Rent"            value={summary?.rentedVehicles??0}             icon={<DirectionsCarIcon fontSize="inherit"/>} /></Grid>
-        <Grid item xs={12} sm={6} md={3}><MetricCard title="Available Drivers"  value={summary?.availableDrivers??0}           icon={<PersonIcon fontSize="inherit"/>} /></Grid>
-        <Grid item xs={12} sm={6} md={3}><MetricCard title="Active Trips"       value={summary?.ongoingTrips??0}               icon={<RouteIcon fontSize="inherit"/>} /></Grid>
-      </Grid>
+      <div style={{ display:'grid', gridTemplateColumns:'3fr 2fr', gap:'1rem' }}>
+        <IncomeExpenseChart data={[]} />
+        <BreakEvenChart data={[]} />
+      </div>
 
-      <Grid container spacing={2}>
-        <Grid item xs={12} md={7}><IncomeExpenseChart data={monthly} /></Grid>
-        <Grid item xs={12} md={5}><BreakEvenChart     data={breakEven} /></Grid>
-      </Grid>
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'1rem' }}>
+        <div style={{ border:'1px solid var(--vc2-border)', borderRadius:8, padding:12 }}>
+          <Typography sx={{ fontWeight:700, mb:1 }}>Recent Bookings</Typography>
+          <ul>
+            {recentBookings.map(b=> <li key={b.id}>{b.pickupLocation} → {b.dropLocation} — {b.status} — {formatCurrency(b.fare)}</li>)}
+          </ul>
+        </div>
+        <div style={{ border:'1px solid var(--vc2-border)', borderRadius:8, padding:12 }}>
+          <Typography sx={{ fontWeight:700, mb:1 }}>Recent Trips</Typography>
+          <ul>
+            {recentTrips.map(t=> <li key={t.id}>Trip #{t.id} — {t.totalKm||0} km — {t.status}</li>)}
+          </ul>
+        </div>
+      </div>
+
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))', gap:'1rem' }}>
+        <div style={{ border:'1px solid var(--vc2-border)', borderRadius:8, padding:12 }}>
+          <Typography sx={{ fontWeight:700 }}>Upcoming EMI Payments</Typography>
+          <ul>{emis.slice(0,5).map(e=> <li key={e.id}>{e.lenderName} — {formatCurrency(e.amount)} — Due: {e.dueDate}</li>)}</ul>
+        </div>
+        <div style={{ border:'1px solid var(--vc2-border)', borderRadius:8, padding:12 }}>
+          <Typography sx={{ fontWeight:700 }}>Top Earning Vehicles</Typography>
+          <ul>{/* placeholder */ vehicles.slice(0,5).map(v=> <li key={v.id}>{v.registrationNumber}</li>)}</ul>
+        </div>
+        <div style={{ border:'1px solid var(--vc2-border)', borderRadius:8, padding:12 }}>
+          <Typography sx={{ fontWeight:700 }}>Expense Breakdown</Typography>
+          <ul>{/* placeholder */['fuel','maintenance','insurance'].map(c=> <li key={c}>{c}</li>)}</ul>
+        </div>
+      </div>
     </Box>
   );
 };

@@ -6,6 +6,7 @@ import { FleetProvider } from './context/FleetContext';
 import Layout       from './components/layout/Layout';
 import Login        from './pages/Login';
 import Dashboard    from './pages/Dashboard';
+import Analytics    from './pages/Analytics';
 import Vehicles     from './pages/Vehicles';
 import Drivers      from './pages/Drivers';
 import Clients      from './pages/Clients';
@@ -45,6 +46,7 @@ export default function App() {
                     <Routes>
                       <Route path="/"         element={<Dashboard />} />
                       <Route path="/vehicles" element={<Vehicles />} />
+                      <Route path="/analytics" element={<Analytics />} />
                       <Route path="/drivers"  element={<Drivers />} />
                       <Route path="/clients"  element={<Clients />} />
                       <Route path="/bookings" element={<Bookings />} />

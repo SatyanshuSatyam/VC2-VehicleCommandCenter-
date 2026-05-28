@@ -71,6 +71,7 @@ async function run() {
   const bookings = [];
   for (const b of seed.bookingTemplates) {
     bookings.push(await Booking.create({
+      bookingNumber: 'BK' + Math.floor(100000 + Math.random() * 900000),
       vehicleId: vehicles[b.vehicleIdx].id,
       clientId:  clients[b.clientIdx].id,
       rentalType: b.rentalType,
@@ -101,6 +102,7 @@ async function run() {
     const durationHours = (new Date(tmpl.endDateTime) - new Date(tmpl.startDateTime)) / 3600000;
 
     await Trip.create({
+      tripNumber:    'TR' + Math.floor(100000 + Math.random() * 900000),
       bookingId:     booking.id,
       driverId:      driver.id,
       journeyFrom:   tmpl.journeyFrom,
