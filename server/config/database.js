@@ -16,12 +16,14 @@ const connectDB = async () => {
   try {
     await sequelize.authenticate();
     console.log('✅  VC2 PostgreSQL connected');
+    // `sync()` creates missing tables without rewriting existing ones.
+    // Run `npm run seed` to recreate the schema, or add migrations for production.
     if (process.env.NODE_ENV === 'development') {
-      await sequelize.sync({ alter: true });
+      await sequelize.sync();
       console.log('✅  Database schema synced');
     }
   } catch (err) {
-    console.error('❌  PostgreSQL connection failed:', err.message);
+    console.error('❌  PostgreSQL connection failed:', err.original?.message || err.message || err.name);
     process.exit(1);
   }
 };

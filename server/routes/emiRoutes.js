@@ -1,6 +1,11 @@
 const r = require('express').Router();
 const c = require('../controllers/emiController');
 const { protect } = require('../middleware/authMiddleware');
+r.get('/',                   protect, c.getAllEMI);
 r.get('/vehicle/:vehicleId', protect, c.getByVehicle);
+r.get('/:id',                protect, c.getEMIById);
+r.post('/',                  protect, c.createEMI);
 r.put('/:id/pay',            protect, c.markPaid);
+r.put('/:id',                protect, c.updateEMI);
+r.delete('/:id',             protect, c.deleteEMI);
 module.exports = r;

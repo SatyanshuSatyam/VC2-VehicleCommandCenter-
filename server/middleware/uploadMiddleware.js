@@ -1,11 +1,25 @@
 const multer = require('multer');
 const path   = require('path');
+const fs     = require('fs');
+
+const uploadsDir = path.join(__dirname, '..', 'uploads');
+fs.mkdirSync(uploadsDir, { recursive: true });
+
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, 'uploads/'),
-  filename:    (req, file, cb) => cb(null, Date.now() + '-' + file.originalname),
+  destination: (req, file, cb) => cb(null, uploadsDir),
+  filename:    (req, file, cb) => {
+    const safe = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
+    cb(null, Date.now() + '-' + safe);
+  },
 });
+
 const fileFilter = (req, file, cb) => {
-  /jpeg|jpg|png|pdf/.test(path.extname(file.originalname).toLowerCase())
-    ? cb(null, true) : cb(new Error('Only images and PDFs allowed'));
+  if (/jpeg|jpg|png|webp|pdf/.test(path.extname(file.originalname).toLowerCase())) {
+    return cb(null, true);
+  }
+  const err = new Error('Only JPG, PNG, WEBP and PDF files are allowed');
+  err.statusCode = 400;
+  cb(err);
 };
+
 module.exports = multer({ storage, fileFilter, limits: { fileSize: 5 * 1024 * 1024 } });

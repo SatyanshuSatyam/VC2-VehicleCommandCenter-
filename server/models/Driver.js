@@ -16,8 +16,11 @@ const Driver = sequelize.define('Driver', {
 }, { tableName: 'drivers', timestamps: true });
 
 Driver.addHook('beforeValidate', (d) => {
-  if (parseFloat(d.overtimeRate) < parseFloat(d.standardRate))
-    throw new Error('Overtime rate must be >= standard rate');
+  if (parseFloat(d.overtimeRate) < parseFloat(d.standardRate)) {
+    const err = new Error('Overtime rate must be >= standard rate');
+    err.statusCode = 400;
+    throw err;
+  }
 });
 
 module.exports = Driver;

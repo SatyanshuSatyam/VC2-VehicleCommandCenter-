@@ -31,7 +31,9 @@ const Vehicle = sequelize.define('Vehicle', {
 
 Vehicle.addHook('beforeValidate', (v) => {
   if (v.hasEmi && (!v.emiLoanAmount || !v.emiInterestRate || !v.emiTenureMonths || !v.emiStartDate)) {
-    throw new Error('All EMI fields are required when hasEmi is true');
+    const err = new Error('All EMI fields are required when hasEmi is true');
+    err.statusCode = 400;
+    throw err;
   }
 });
 
