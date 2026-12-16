@@ -5,4 +5,6 @@ r.get('/',             protect, c.getAllTrips);
 r.get('/:id',          protect, c.getTripById);
 r.post('/',            protect, c.createTrip);
 r.put('/:id/complete', protect, c.completeTrip);
+r.put('/:id',          protect, c.updateTrip);
+r.delete('/:id',       protect, c.deleteTrip);
 module.exports = r;

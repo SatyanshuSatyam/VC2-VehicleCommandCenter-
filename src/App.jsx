@@ -53,6 +53,7 @@ export default function App() {
                       <Route path="/trips"    element={<Trips />} />
                       <Route path="/expenses" element={<Expenses />} />
                       <Route path="/emi"      element={<EMIPayments />} />
+                      <Route path="*"         element={<Navigate to="/" replace />} />
                     </Routes>
                   </Layout>
                 </Guard>

@@ -90,7 +90,7 @@ const DriverForm = ({ initialData = null, onSubmit, onCancel }) => {
         error={!!errors.licenseExpiry}
         helperText={errors.licenseExpiry}
         fullWidth
-        InputLabelProps={{ shrink: true }}
+        slotProps={{ inputLabel: { shrink: true } }}
       />
       <TextField
         label="Address"

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Box, TextField, Button, Stack, MenuItem, Alert, FormControlLabel, Checkbox } from '@mui/material';
 
 const VehicleForm = ({ initialData = null, onSubmit, onCancel }) => {
@@ -74,7 +74,7 @@ const VehicleForm = ({ initialData = null, onSubmit, onCancel }) => {
         <MenuItem value="hybrid">Hybrid</MenuItem>
         <MenuItem value="electric">Electric</MenuItem>
       </TextField>
-      <TextField label="Purchase Date" name="purchaseDate" type="date" value={form.purchaseDate} onChange={handleChange} error={!!errors.purchaseDate} helperText={errors.purchaseDate} fullWidth InputLabelProps={{ shrink:true }} />
+      <TextField label="Purchase Date" name="purchaseDate" type="date" value={form.purchaseDate} onChange={handleChange} error={!!errors.purchaseDate} helperText={errors.purchaseDate} fullWidth slotProps={{ inputLabel: { shrink: true } }} />
       <TextField label="Purchase Price" name="purchasePrice" type="number" value={form.purchasePrice} onChange={handleChange} error={!!errors.purchasePrice} helperText={errors.purchasePrice} fullWidth />
       <TextField label="Current Odometer" name="currentOdometer" type="number" value={form.currentOdometer} onChange={handleChange} fullWidth />
       <TextField label="Status" name="status" select value={form.status} onChange={handleChange} fullWidth>
@@ -88,7 +88,7 @@ const VehicleForm = ({ initialData = null, onSubmit, onCancel }) => {
           <TextField label="EMI Loan Amount" name="emiLoanAmount" type="number" value={form.emiLoanAmount} onChange={handleChange} error={!!errors.emiLoanAmount} helperText={errors.emiLoanAmount} fullWidth />
           <TextField label="EMI Interest Rate (%)" name="emiInterestRate" type="number" value={form.emiInterestRate} onChange={handleChange} error={!!errors.emiInterestRate} helperText={errors.emiInterestRate} fullWidth />
           <TextField label="EMI Tenure (months)" name="emiTenureMonths" type="number" value={form.emiTenureMonths} onChange={handleChange} error={!!errors.emiTenureMonths} helperText={errors.emiTenureMonths} fullWidth />
-          <TextField label="EMI Start Date" name="emiStartDate" type="date" value={form.emiStartDate} onChange={handleChange} error={!!errors.emiStartDate} helperText={errors.emiStartDate} fullWidth InputLabelProps={{ shrink:true }} />
+          <TextField label="EMI Start Date" name="emiStartDate" type="date" value={form.emiStartDate} onChange={handleChange} error={!!errors.emiStartDate} helperText={errors.emiStartDate} fullWidth slotProps={{ inputLabel: { shrink: true } }} />
         </>
       )}
       <TextField label="Notes" name="notes" value={form.notes} onChange={handleChange} fullWidth multiline rows={3} />

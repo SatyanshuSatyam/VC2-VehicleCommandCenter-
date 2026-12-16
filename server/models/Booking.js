@@ -15,6 +15,9 @@ const Booking = sequelize.define('Booking', {
   notes:          { type: DataTypes.TEXT },
 }, { tableName: 'bookings', timestamps: true });
 
-Booking.beforeCreate((b) => { if (!b.bookingNumber) b.bookingNumber = 'BK' + Date.now(); });
+// Must be generated before validation, otherwise allowNull rejects the row first.
+Booking.beforeValidate((b) => {
+  if (!b.bookingNumber) b.bookingNumber = 'BK' + Date.now() + Math.floor(Math.random() * 1000);
+});
 
 module.exports = Booking;

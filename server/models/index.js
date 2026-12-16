@@ -13,18 +13,20 @@ Vehicle.hasMany(Booking,    { foreignKey: 'vehicleId', as: 'bookings',    onDele
 Vehicle.hasMany(Expense,    { foreignKey: 'vehicleId', as: 'expenses',    onDelete: 'CASCADE'  });
 Vehicle.hasMany(EMIPayment, { foreignKey: 'vehicleId', as: 'emiPayments', onDelete: 'CASCADE'  });
 
-Driver.hasMany(Trip, { foreignKey: 'driverId', as: 'trips' });
+Driver.hasMany(Trip, { foreignKey: 'driverId', as: 'trips', onDelete: 'SET NULL' });
 
-Client.hasMany(Booking, { foreignKey: 'clientId', as: 'bookings' });
+Client.hasMany(Booking, { foreignKey: 'clientId', as: 'bookings', onDelete: 'RESTRICT' });
 
 Booking.belongsTo(Vehicle, { foreignKey: 'vehicleId', as: 'vehicle' });
 Booking.belongsTo(Client,  { foreignKey: 'clientId',  as: 'client'  });
-Booking.hasMany(Trip,      { foreignKey: 'bookingId', as: 'trips'   });
+Booking.hasMany(Trip,      { foreignKey: 'bookingId', as: 'trips', onDelete: 'CASCADE' });
 
 Trip.belongsTo(Booking, { foreignKey: 'bookingId', as: 'booking' });
 Trip.belongsTo(Driver,  { foreignKey: 'driverId',  as: 'driver'  });
+Trip.hasMany(Expense,   { foreignKey: 'tripId',    as: 'expenses', onDelete: 'SET NULL' });
 
 Expense.belongsTo(Vehicle,    { foreignKey: 'vehicleId', as: 'vehicle' });
+Expense.belongsTo(Trip,       { foreignKey: 'tripId',    as: 'trip'    });
 EMIPayment.belongsTo(Vehicle, { foreignKey: 'vehicleId', as: 'vehicle' });
 
 module.exports = { User, Vehicle, Driver, Client, Booking, Trip, Expense, EMIPayment, sequelize };

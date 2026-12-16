@@ -30,10 +30,14 @@ const Trip = sequelize.define('Trip', {
   indexes: [{ fields: ['bookingId'] }, { fields: ['driverId'] }, { fields: ['status'] }],
 });
 
-Trip.beforeCreate((t) => { if (!t.tripNumber) t.tripNumber = 'TR' + Date.now(); });
+// Must be generated before validation, otherwise allowNull rejects the row first.
 Trip.addHook('beforeValidate', (t) => {
-  if (t.endOdometer && parseFloat(t.endOdometer) <= parseFloat(t.startOdometer))
-    throw new Error('End odometer must be greater than start odometer');
+  if (!t.tripNumber) t.tripNumber = 'TR' + Date.now() + Math.floor(Math.random() * 1000);
+  if (t.endOdometer && parseFloat(t.endOdometer) <= parseFloat(t.startOdometer)) {
+    const err = new Error('End odometer must be greater than start odometer');
+    err.statusCode = 400;
+    throw err;
+  }
 });
 
 module.exports = Trip;

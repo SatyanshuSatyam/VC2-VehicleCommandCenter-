@@ -1,30 +1,73 @@
-const { Expense, Vehicle } = require('../models');
+const { Expense, Vehicle, Trip } = require('../models');
+
+const EXPENSE_FIELDS = [
+  'vehicleId', 'tripId', 'category', 'amount', 'fuelLitres', 'fuelPricePerLitre',
+  'date', 'description', 'invoiceNumber', 'vendor',
+];
+
+const sanitize = (body) => {
+  const data = {};
+  EXPENSE_FIELDS.forEach((key) => {
+    if (body[key] !== undefined) data[key] = body[key] === '' ? null : body[key];
+  });
+  return data;
+};
 
 exports.getAllExpenses = async (req, res, next) => {
   try {
     const where = {};
     if (req.query.vehicleId) where.vehicleId = req.query.vehicleId;
     if (req.query.category)  where.category  = req.query.category;
-    const rows = await Expense.findAll({ where, include: [{ model: Vehicle, as: 'vehicle' }], order: [['date','DESC']] });
+    if (req.query.tripId)    where.tripId    = req.query.tripId;
+    const rows = await Expense.findAll({
+      where,
+      include: [
+        { model: Vehicle, as: 'vehicle' },
+        { model: Trip,    as: 'trip'    },
+      ],
+      order: [['date', 'DESC']],
+    });
     res.json({ success: true, count: rows.length, data: rows });
   } catch (e) { next(e); }
 };
+
+exports.getExpenseById = async (req, res, next) => {
+  try {
+    const row = await Expense.findByPk(req.params.id, {
+      include: [{ model: Vehicle, as: 'vehicle' }, { model: Trip, as: 'trip' }],
+    });
+    if (!row) return res.status(404).json({ success: false, message: 'Expense not found' });
+    res.json({ success: true, data: row });
+  } catch (e) { next(e); }
+};
+
 exports.createExpense = async (req, res, next) => {
   try {
-    const data = { ...req.body };
+    const data = sanitize(req.body);
+    if (!data.vehicleId || !data.category || data.amount === undefined || !data.date || !data.description) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vehicle, category, amount, date and description are required',
+      });
+    }
     if (req.file) data.receiptUrl = '/uploads/' + req.file.filename;
     const row = await Expense.create(data);
     res.status(201).json({ success: true, data: row });
   } catch (e) { next(e); }
 };
+
 exports.updateExpense = async (req, res, next) => {
   try {
     const row = await Expense.findByPk(req.params.id);
     if (!row) return res.status(404).json({ success: false, message: 'Expense not found' });
-    await row.update(req.body);
+
+    const data = sanitize(req.body);
+    if (req.file) data.receiptUrl = '/uploads/' + req.file.filename;
+    await row.update(data);
     res.json({ success: true, data: row });
   } catch (e) { next(e); }
 };
+
 exports.deleteExpense = async (req, res, next) => {
   try {
     const row = await Expense.findByPk(req.params.id);

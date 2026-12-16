@@ -15,7 +15,6 @@
 require('dotenv').config();
 const { sequelize, User, Vehicle, Driver, Client, Booking, Trip, Expense, EMIPayment } = require('../models');
 const { calculateEMI, calculateTripEarnings, calculateDriverCost } = require('../utils/calculations');
-const { getDaysBetween } = require('../utils/dateHelpers');
 const seed = require('./seedData');
 
 async function run() {
@@ -89,7 +88,6 @@ async function run() {
     const booking = bookings[tmpl.bookingIdx];
     const driver  = drivers[tmpl.driverIdx];
     const distKm  = tmpl.endOdometer - tmpl.startOdometer;
-    const tripData = { ...tmpl, distanceKm: distKm, endDateTime: tmpl.endDateTime };
 
     const earnings = calculateTripEarnings(
       { rentalType: booking.rentalType, rate: booking.rate },
@@ -101,7 +99,7 @@ async function run() {
     );
     const durationHours = (new Date(tmpl.endDateTime) - new Date(tmpl.startDateTime)) / 3600000;
 
-    await Trip.create({
+    const trip = await Trip.create({
       tripNumber:    'TR' + Math.floor(100000 + Math.random() * 900000),
       bookingId:     booking.id,
       driverId:      driver.id,
@@ -119,9 +117,10 @@ async function run() {
       status: 'completed',
     });
 
-    // Create driver-payment expense
+    // Create driver-payment expense linked to this trip
     await Expense.create({
       vehicleId:   vehicles[seed.bookingTemplates[tmpl.bookingIdx].vehicleIdx].id,
+      tripId:      trip.id,
       category:    'driver-payment',
       amount:      driverCost,
       date:        tmpl.endDateTime.split('T')[0],

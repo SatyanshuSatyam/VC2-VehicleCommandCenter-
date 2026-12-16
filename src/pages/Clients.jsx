@@ -29,40 +29,36 @@ const Clients = () => {
     }
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  useEffect(() => { fetchData(); }, []);
 
   const cols = [
-    { key: 'name', label: 'Name', render: v => <strong>{v}</strong> },
+    { key: 'name', label: 'Name', render: (v) => <strong>{v}</strong> },
     { key: 'phone', label: 'Phone' },
-    { key: 'email', label: 'Email' },
-    { key: 'company', label: 'Company' },
-    { key: 'gstNumber', label: 'GST No.' },
+    { key: 'email', label: 'Email', render: (v) => v || '—' },
+    { key: 'vendorType', label: 'Vendor Type', render: (v) => v || '—' },
+    { key: 'gstNumber', label: 'GST No.', render: (v) => v || '—' },
+    { key: 'address', label: 'Address', render: (v) => v || '—' },
     {
-      key: 'id',
+      key: 'actions',
       label: 'Actions',
-      render: (id, row) => (
+      render: (_, row) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button size="small" variant="outlined" onClick={() => handleEdit(row)}>
-            Edit
-          </Button>
-          <Button size="small" variant="outlined" color="error" onClick={() => setConfirmDelete(row)}>
-            Delete
-          </Button>
+          <Button size="small" variant="outlined" onClick={() => { setEditItem(row); setIsModalOpen(true); }}>Edit</Button>
+          <Button size="small" variant="outlined" color="error" onClick={() => setConfirmDelete(row)}>Delete</Button>
         </Box>
       ),
     },
   ];
 
-  const handleAdd = () => {
-    setEditItem(null);
-    setIsModalOpen(true);
-  };
-
-  const handleEdit = (item) => {
-    setEditItem(item);
-    setIsModalOpen(true);
+  const handleSubmit = async (formData) => {
+    try {
+      if (editItem) await clientService.update(editItem.id, formData);
+      else await clientService.create(formData);
+      setIsModalOpen(false);
+      fetchData();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to save client');
+    }
   };
 
   const handleDelete = async () => {
@@ -71,23 +67,7 @@ const Clients = () => {
       setConfirmDelete(null);
       fetchData();
     } catch (err) {
-      alert('Failed to delete client');
-      console.error(err);
-    }
-  };
-
-  const handleSubmit = async (formData) => {
-    try {
-      if (editItem) {
-        await clientService.update(editItem.id, formData);
-      } else {
-        await clientService.create(formData);
-      }
-      setIsModalOpen(false);
-      fetchData();
-    } catch (err) {
-      alert('Failed to save client');
-      console.error(err);
+      alert(err.response?.data?.message || 'Failed to delete client');
     }
   };
 
@@ -100,20 +80,20 @@ const Clients = () => {
           <Typography sx={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: 24, color: 'var(--vc2-navy)' }}>
             CLIENTS ({rows.length})
           </Typography>
-          <Typography variant="caption" color="text.secondary">
-            Manage client information
-          </Typography>
+          <Typography variant="caption" color="text.secondary">Corporate, railway, hotel and individual customers</Typography>
         </Box>
         <Button
           variant="contained"
           startIcon={<AddIcon />}
           sx={{ bgcolor: 'var(--vc2-navy)', fontFamily: 'Rajdhani', fontWeight: 600, letterSpacing: 1 }}
-          onClick={handleAdd}
+          onClick={() => { setEditItem(null); setIsModalOpen(true); }}
         >
           ADD CLIENT
         </Button>
       </Box>
+
       {error && <Typography color="error" sx={{ mb: 2 }}>{error}</Typography>}
+
       <DataTable columns={cols} rows={rows} emptyMessage="No clients found." />
 
       <Dialog open={isModalOpen} onClose={() => setIsModalOpen(false)} maxWidth="sm" fullWidth>
@@ -121,11 +101,7 @@ const Clients = () => {
           {editItem ? 'Edit Client' : 'Add Client'}
         </DialogTitle>
         <DialogContent>
-          <ClientForm
-            initialData={editItem}
-            onSubmit={handleSubmit}
-            onCancel={() => setIsModalOpen(false)}
-          />
+          <ClientForm initialData={editItem} onSubmit={handleSubmit} onCancel={() => setIsModalOpen(false)} />
         </DialogContent>
       </Dialog>
 
@@ -139,4 +115,5 @@ const Clients = () => {
     </Box>
   );
 };
+
 export default Clients;

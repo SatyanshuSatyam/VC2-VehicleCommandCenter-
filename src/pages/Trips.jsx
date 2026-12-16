@@ -6,10 +6,7 @@ import LoadingSpinner from '../components/common/LoadingSpinner';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import TripForm from '../components/forms/TripForm';
 import { tripService } from '../services/tripService';
-import { bookingService } from '../services/bookingService';
-import { vehicleService } from '../services/vehicleService';
-import { driverService } from '../services/driverService';
-import { formatDate, formatDateTime } from '../utils/formatters';
+import { formatCurrency, formatDateTime, formatKm, formatHrs } from '../utils/formatters';
 
 const Trips = () => {
   const [rows, setRows] = useState([]);
@@ -17,32 +14,15 @@ const Trips = () => {
   const [error, setError] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editItem, setEditItem] = useState(null);
+  const [mode, setMode] = useState('create');
   const [confirmDelete, setConfirmDelete] = useState(null);
-  const [bookings, setBookings] = useState({});
-  const [vehicles, setVehicles] = useState({});
-  const [drivers, setDrivers] = useState({});
-  const [isCompleteMode, setIsCompleteMode] = useState(false);
 
   const fetchData = async () => {
     setBusy(true);
     setError(null);
     try {
-      const [t, b, v, d] = await Promise.all([
-        tripService.getAll(),
-        bookingService.getAll(),
-        vehicleService.getAll(),
-        driverService.getAll(),
-      ]);
-      setRows(t.data.data || []);
-      const bookingMap = {};
-      (b.data.data || []).forEach(x => (bookingMap[x.id] = x));
-      setBookings(bookingMap);
-      const vehicleMap = {};
-      (v.data.data || []).forEach(x => (vehicleMap[x.id] = x));
-      setVehicles(vehicleMap);
-      const driverMap = {};
-      (d.data.data || []).forEach(x => (driverMap[x.id] = x));
-      setDrivers(driverMap);
+      const res = await tripService.getAll();
+      setRows(res.data.data || []);
     } catch (err) {
       setError('Failed to load trips. Please try again.');
       console.error(err);
@@ -51,71 +31,58 @@ const Trips = () => {
     }
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  useEffect(() => { fetchData(); }, []);
 
   const cols = [
-    { key: 'id', label: 'Trip ID', render: v => `#${v}` },
-    { key: 'bookingId', label: 'Booking Ref', render: v => `#${v}` },
-    { key: 'bookingId', label: 'Vehicle', render: v => vehicles[bookings[v]?.vehicleId]?.registrationNumber || '—' },
-    { key: 'bookingId', label: 'Driver', render: v => (bookings[v]?.driverId ? drivers[bookings[v].driverId]?.name : '—') },
-    { key: 'startDate', label: 'Start Date', render: v => formatDateTime(v) },
-    { key: 'endDate', label: 'End Date', render: v => (v ? formatDateTime(v) : '—') },
-    { key: 'distance', label: 'Distance (km)', render: v => (v ? `${parseFloat(v).toLocaleString('en-IN')} km` : '—'), align: 'right' },
+    { key: 'tripNumber', label: 'Trip', render: (v) => <strong>{v}</strong> },
+    { key: 'booking', label: 'Booking', render: (_, row) => row.booking?.bookingNumber || '—' },
+    { key: 'vehicle', label: 'Vehicle', render: (_, row) => row.booking?.vehicle?.registrationNumber || '—' },
+    { key: 'driver', label: 'Driver', render: (_, row) => row.driver?.name || '—' },
+    { key: 'journey', label: 'Journey', render: (_, row) => `${row.journeyFrom || '—'} → ${row.journeyTo || '—'}` },
+    { key: 'startDateTime', label: 'Start', render: (v) => formatDateTime(v) },
+    { key: 'endDateTime', label: 'End', render: (v) => formatDateTime(v) },
+    { key: 'distanceKm', label: 'Distance', render: (v) => (v ? formatKm(v) : '—'), align: 'right' },
+    { key: 'durationHours', label: 'Hours', render: (v) => (v ? formatHrs(v) : '—'), align: 'right' },
+    { key: 'earnings', label: 'Earnings', render: (v) => formatCurrency(v), align: 'right' },
+    { key: 'driverCost', label: 'Driver Cost', render: (v) => formatCurrency(v), align: 'right' },
     {
       key: 'status',
       label: 'Status',
-      render: v => (
-        <Chip
-          label={v}
-          color={v === 'ongoing' ? 'warning' : v === 'completed' ? 'success' : 'default'}
-          size="small"
-        />
+      render: (v) => (
+        <Chip label={v} color={v === 'ongoing' ? 'warning' : v === 'completed' ? 'success' : 'default'} size="small" />
       ),
     },
     {
-      key: 'id',
+      key: 'actions',
       label: 'Actions',
-      render: (id, row) => (
+      render: (_, row) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
           {row.status === 'ongoing' && (
-            <Button
-              size="small"
-              variant="contained"
-              sx={{ bgcolor: 'var(--vc2-accent)', fontSize: '0.75rem' }}
-              onClick={() => handleCompleteTrip(row)}
-            >
+            <Button size="small" variant="contained" sx={{ bgcolor: 'var(--vc2-accent)', fontSize: '0.75rem' }}
+              onClick={() => { setMode('complete'); setEditItem(row); setIsModalOpen(true); }}>
               Complete
             </Button>
           )}
-          <Button size="small" variant="outlined" onClick={() => handleEdit(row)}>
+          <Button size="small" variant="outlined"
+            onClick={() => { setMode('edit'); setEditItem(row); setIsModalOpen(true); }}>
             Edit
           </Button>
-          <Button size="small" variant="outlined" color="error" onClick={() => setConfirmDelete(row)}>
-            Delete
-          </Button>
+          <Button size="small" variant="outlined" color="error" onClick={() => setConfirmDelete(row)}>Delete</Button>
         </Box>
       ),
     },
   ];
 
-  const handleStartTrip = () => {
-    setIsCompleteMode(false);
-    setEditItem(null);
-    setIsModalOpen(true);
-  };
-
-  const handleCompleteTrip = (item) => {
-    setIsCompleteMode(true);
-    setEditItem(item);
-    setIsModalOpen(true);
-  };
-
-  const handleEdit = (item) => {
-    setIsCompleteMode(false);
-    setEditItem(item);
-    setIsModalOpen(true);
+  const handleSubmit = async (formData) => {
+    try {
+      if (mode === 'complete' && editItem) await tripService.complete(editItem.id, formData);
+      else if (mode === 'edit' && editItem) await tripService.update(editItem.id, formData);
+      else await tripService.create(formData);
+      setIsModalOpen(false);
+      fetchData();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to save trip');
+    }
   };
 
   const handleDelete = async () => {
@@ -124,25 +91,7 @@ const Trips = () => {
       setConfirmDelete(null);
       fetchData();
     } catch (err) {
-      alert('Failed to delete trip');
-      console.error(err);
-    }
-  };
-
-  const handleSubmit = async (formData) => {
-    try {
-      if (isCompleteMode && editItem) {
-        await tripService.complete(editItem.id, formData);
-      } else if (editItem) {
-        await tripService.update(editItem.id, formData);
-      } else {
-        await tripService.create(formData);
-      }
-      setIsModalOpen(false);
-      fetchData();
-    } catch (err) {
-      alert('Failed to save trip');
-      console.error(err);
+      alert(err.response?.data?.message || 'Failed to delete trip');
     }
   };
 
@@ -155,29 +104,31 @@ const Trips = () => {
           <Typography sx={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: 24, color: 'var(--vc2-navy)' }}>
             TRIPS / LOGBOOK ({rows.length})
           </Typography>
-          <Typography variant="caption" color="text.secondary">
-            Track vehicle trips and journeys
-          </Typography>
+          <Typography variant="caption" color="text.secondary">Journeys, odometer readings and driver pay</Typography>
         </Box>
         <Button
           variant="contained"
           startIcon={<AddIcon />}
           sx={{ bgcolor: 'var(--vc2-navy)', fontFamily: 'Rajdhani', fontWeight: 600, letterSpacing: 1 }}
-          onClick={handleStartTrip}
+          onClick={() => { setMode('create'); setEditItem(null); setIsModalOpen(true); }}
         >
           START TRIP
         </Button>
       </Box>
+
       {error && <Typography color="error" sx={{ mb: 2 }}>{error}</Typography>}
+
       <DataTable columns={cols} rows={rows} emptyMessage="No trips found." />
 
       <Dialog open={isModalOpen} onClose={() => setIsModalOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontFamily: 'Rajdhani', fontWeight: 700, fontSize: 18 }}>
-          {isCompleteMode ? 'Complete Trip' : editItem ? 'Edit Trip' : 'Start Trip'}
+          {mode === 'complete' ? 'Complete Trip' : mode === 'edit' ? 'Edit Trip' : 'Start Trip'}
         </DialogTitle>
         <DialogContent>
           <TripForm
-            initialData={isCompleteMode ? editItem : editItem}
+            key={`${mode}-${editItem?.id || 'new'}`}
+            initialData={editItem}
+            mode={mode}
             onSubmit={handleSubmit}
             onCancel={() => setIsModalOpen(false)}
           />
@@ -187,11 +138,12 @@ const Trips = () => {
       <ConfirmDialog
         open={!!confirmDelete}
         title="Delete Trip"
-        message={`Are you sure you want to delete trip #${confirmDelete?.id}?`}
+        message={`Delete trip ${confirmDelete?.tripNumber || ''}? This removes its linked expenses.`}
         onConfirm={handleDelete}
         onCancel={() => setConfirmDelete(null)}
       />
     </Box>
   );
 };
+
 export default Trips;

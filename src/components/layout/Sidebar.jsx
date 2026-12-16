@@ -47,7 +47,7 @@ const Sidebar = ({ open, drawerWidth }) => {
                 py:1,
               }}>
                 <ListItemIcon sx={{ color:'rgba(255,255,255,0.85)', minWidth:36 }}>{icon}</ListItemIcon>
-                <ListItemText primary={label} primaryTypographyProps={{ fontSize:13.5, fontFamily:'DM Sans', fontWeight: active ? 600 : 400 }} />
+                <ListItemText primary={label} slotProps={{ primary: { fontSize:13.5, fontFamily:'DM Sans', fontWeight: active ? 600 : 400 } }} />
               </ListItemButton>
             </ListItem>
           );

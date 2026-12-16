@@ -4,7 +4,7 @@ import AddIcon from '@mui/icons-material/Add';
 import DataTable     from '../components/common/DataTable';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import { vehicleService } from '../services/vehicleService';
-import { formatCurrency, formatKm } from '../utils/formatters';
+import { formatKm } from '../utils/formatters';
 import VehicleForm from '../components/forms/VehicleForm';
 
 import DeleteIcon from '@mui/icons-material/Delete';
