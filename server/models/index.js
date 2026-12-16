@@ -6,6 +6,7 @@ const Booking    = require('./Booking');
 const Trip       = require('./Trip');
 const Expense    = require('./Expense');
 const EMIPayment = require('./EMIPayment');
+const SupportTicket = require('./SupportTicket');
 const { sequelize } = require('../config/database');
 
 // ─── Associations ─────────────────────────────────
@@ -29,4 +30,7 @@ Expense.belongsTo(Vehicle,    { foreignKey: 'vehicleId', as: 'vehicle' });
 Expense.belongsTo(Trip,       { foreignKey: 'tripId',    as: 'trip'    });
 EMIPayment.belongsTo(Vehicle, { foreignKey: 'vehicleId', as: 'vehicle' });
 
-module.exports = { User, Vehicle, Driver, Client, Booking, Trip, Expense, EMIPayment, sequelize };
+User.hasMany(SupportTicket, { foreignKey: 'userId', as: 'supportTickets', onDelete: 'SET NULL' });
+SupportTicket.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+module.exports = { User, Vehicle, Driver, Client, Booking, Trip, Expense, EMIPayment, SupportTicket, sequelize };

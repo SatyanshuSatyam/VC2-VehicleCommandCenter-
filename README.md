@@ -15,6 +15,7 @@ The seed data models a 7-car Toyota fleet in Gujarat (Innova Crysta, HyCross, Fo
 - Expenses: fuel (litres + price), servicing, repair, insurance, tyre, EMI, driver pay; optional receipt upload
 - EMI payments: monthly summary, overdue highlighting, mark-as-paid
 - Dashboard and analytics: monthly income vs expenses, per-car break-even, profit margin, top earners
+- AI Support Assistant: VC2-only scoped chat helper for navigation/troubleshooting, with privacy redaction, jailbreak resistance and escalation to support tickets
 
 ## Tech stack
 
@@ -33,18 +34,19 @@ src/                    React app
   components/           layout, common, forms, charts
   context/              AuthContext, FleetContext
   pages/                Dashboard, Analytics, Vehicles, Drivers, Clients,
-                        Bookings, Trips, Expenses, EMIPayments, Login
+                        Bookings, Trips, Expenses, EMIPayments, Support, Login
+  components/support/   floating SupportAssistant widget
   services/             axios API clients
-  utils/                formatters, validators, constants
+  utils/                formatters, validators, constants, support error capture
 server/                 Express API
   config/               Sequelize connection
-  controllers/          request handlers
+  controllers/          request handlers (including support tickets/assistant)
   middleware/           auth, upload, errors
-  models/               User, Vehicle, Driver, Client, Booking, Trip, Expense, EMIPayment
-  routes/               /api/* route definitions
+  models/               User, Vehicle, Driver, Client, Booking, Trip, Expense, EMIPayment, SupportTicket
+  routes/               /api/* route definitions (including /api/support)
   seeders/              realistic demo data
-  utils/                trip earnings, driver cost, EMI, profitability
-docs/                   QA checklist
+  utils/                trip earnings, driver cost, EMI, profitability, support KB & AI safety
+docs/                   QA checklist, project details, AI support design
 ```
 
 ## Prerequisites
@@ -133,6 +135,19 @@ All routes except `/api/auth/login`, `/api/auth/register` and `/api/health` requ
 - `/api/expenses` — CRUD (multipart receipt on create/update)
 - `/api/emi` — CRUD + `PUT /:id/pay`, `GET /vehicle/:vehicleId`
 - `/api/analytics` — `dashboard`, `monthly`, `break-even`, `daily-log`
+- `/api/support` — `POST /assistant`, `POST /tickets`, `GET /tickets/mine`, admin `GET /tickets`, admin `PATCH /tickets/:id`
+
+## Support Assistant
+
+The floating Support Assistant (bottom-right on every page) helps users navigate VC2 and troubleshoot errors. It only answers VC2 questions, refuses off-topic/jailbreak/prompt-extraction requests, redacts PII/secrets before processing, and never sends database rows, user records or environment values to an external AI provider.
+
+- **Without `AI_API_KEY`:** uses the built-in deterministic VC2 knowledge base (`server/utils/supportKnowledge.js`).
+- **With `AI_API_KEY`:** optionally uses an OpenAI-compatible chat completions API server-side, sending only the sanitized question, allowlisted page label, redacted visible error, recent user messages and curated KB excerpts. Any provider failure or unsafe output falls back to the local knowledge base.
+- **Escalation:** when the assistant cannot help (or the user still needs help), users can raise a query to support as a ticket; the Support page (`/support`) tracks tickets, and admins can view all tickets and update status, priority and resolution notes.
+
+See [`docs/AI_SUPPORT.md`](docs/AI_SUPPORT.md) for architecture, environment variables, API details and manual verification steps.
+
+> New table: `support_tickets` is created from the `SupportTicket` model. In development, restart the API so `sequelize.sync()` creates it. For existing demo databases, `npm run seed` recreates all tables (**destructive**); production deployments should add the table via migration.
 
 ## Testing
 
@@ -144,3 +159,4 @@ Use `docs/QA_TEST_CHECKLIST.md` for manual end-to-end checks. There is no automa
 - Receipts are stored in `server/uploads/` and served at `/uploads/...`.
 - `server/config/database.js` uses `sequelize.sync()` in development (creates missing tables, does not alter existing ones). Re-run `npm run seed` after model changes.
 - For production, add migrations and set `NODE_ENV=production`, a strong `JWT_SECRET`, and a locked-down `CLIENT_ORIGIN`.
+- AI provider settings are optional and live in `server/.env` (`AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, `AI_TIMEOUT_MS`). Never commit real keys or share them in support tickets.

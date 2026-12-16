@@ -14,6 +14,7 @@ import Bookings     from './pages/Bookings';
 import Trips        from './pages/Trips';
 import Expenses     from './pages/Expenses';
 import EMIPayments  from './pages/EMIPayments';
+import Support      from './pages/Support';
 
 const theme = createTheme({
   palette: { primary: { main:'#1a3a6b' }, secondary: { main:'#e63946' } },
@@ -53,6 +54,7 @@ export default function App() {
                       <Route path="/trips"    element={<Trips />} />
                       <Route path="/expenses" element={<Expenses />} />
                       <Route path="/emi"      element={<EMIPayments />} />
+                      <Route path="/support"  element={<Support />} />
                       <Route path="*"         element={<Navigate to="/" replace />} />
                     </Routes>
                   </Layout>

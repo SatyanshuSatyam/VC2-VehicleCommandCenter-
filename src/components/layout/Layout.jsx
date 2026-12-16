@@ -1,6 +1,7 @@
 import { Box } from '@mui/material';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
+import SupportAssistant from '../support/SupportAssistant';
 import { useState } from 'react';
 
 const W = 240;
@@ -13,6 +14,7 @@ const Layout = ({ children }) => {
         <Navbar onMenu={() => setOpen(!open)} />
         <Box sx={{ p:3, mt:'64px', flexGrow:1 }}>{children}</Box>
       </Box>
+      <SupportAssistant />
     </Box>
   );
 };

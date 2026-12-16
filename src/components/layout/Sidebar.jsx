@@ -9,6 +9,7 @@ import BookOnlineIcon    from '@mui/icons-material/BookOnline';
 import RouteIcon         from '@mui/icons-material/Route';
 import ReceiptIcon       from '@mui/icons-material/Receipt';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
+import SupportAgentIcon from '@mui/icons-material/SupportAgent';
 
 const NAV = [
   { label:'Dashboard',     path:'/',          icon:<DashboardIcon /> },
@@ -20,6 +21,7 @@ const NAV = [
   { label:'Trips / Logbook', path:'/trips',   icon:<RouteIcon /> },
   { label:'Expenses',      path:'/expenses',  icon:<ReceiptIcon /> },
   { label:'EMI Payments',  path:'/emi',       icon:<AccountBalanceIcon /> },
+  { label:'Support',       path:'/support',   icon:<SupportAgentIcon /> },
 ];
 
 const Sidebar = ({ open, drawerWidth }) => {

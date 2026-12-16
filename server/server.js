@@ -31,6 +31,7 @@ app.use('/api/trips',     require('./routes/tripRoutes'));
 app.use('/api/expenses',  require('./routes/expenseRoutes'));
 app.use('/api/emi',       require('./routes/emiRoutes'));
 app.use('/api/analytics', require('./routes/analyticsRoutes'));
+app.use('/api/support',   require('./routes/supportRoutes'));
 
 app.get('/api/health', (req, res) =>
   res.json({ status: 'ok', app: 'VC2 Vehicle Command Center', ts: new Date() })
