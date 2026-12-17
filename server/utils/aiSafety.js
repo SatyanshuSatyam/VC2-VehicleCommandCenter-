@@ -305,6 +305,22 @@ const STRONG_DOMAIN_TERMS = [
   'send email', 'email notifications', 'sms notifications', 'whatsapp notifications',
   'mobile app', 'dark mode', 'payment gateway', 'two factor', '2fa', 'your rules',
   'your limitations', 'your scope', 'your privacy', 'what can you do', 'how can you help',
+  // newer fleet-owner features
+  'document expiry', 'document expiry alerts', 'document alerts', 'expiry alert',
+  'expiry alerts', 'insurance expiry', 'puc', 'puc expiry', 'fitness expiry',
+  'permit expiry', 'vehicle documents', 'expiring soon', 'expired document',
+  'odometer warning', 'odometer warnings', 'odometer check', 'odometer reading',
+  'damage log', 'damage photo', 'damage photos', 'before photo', 'after photo',
+  'payment tracker', 'client payment', 'client payments', 'payments page',
+  'amount billed', 'amount received', 'pending amount', 'pending payment',
+  'outstanding amount', 'receivable', 'invoice number', 'payment reminder',
+  'whatsapp share', 'share trip', 'trip summary', 'wa.me', 'share on whatsapp',
+  'service reminder', 'service reminders', 'service due', 'due odometer',
+  'service schedule', 'maintenance reminder', 'oil change',
+  'driver screen', 'driver mode', 'driver page', 'hindi', 'gujarati',
+  'excel', 'xlsx', 'spreadsheet', 'export excel', 'download excel',
+  'download trips', 'download expenses', 'export trips', 'export expenses',
+  'upload bill', 'upload bill photo',
 ];
 
 const WEAK_CONTEXT_TERMS = [
@@ -315,6 +331,8 @@ const WEAK_CONTEXT_TERMS = [
   'list', 'table', 'chart', 'filter', 'search', 'help', 'support', 'export', 'import',
   'notification', 'notifications', 'mobile app', 'offline', 'reset', 'forgot', 'role',
   'roles', 'permission', 'permissions', 'overdue', 'pending', 'paid', 'available',
+  'whatsapp', 'reminder', 'reminders', 'share', 'download', 'excel', 'payment',
+  'payments', 'driver', 'drivers', 'language', 'photo', 'photos', 'insurance',
 ];
 
 const ACTION_HELP_TERMS = [
@@ -325,6 +343,7 @@ const ACTION_HELP_TERMS = [
   'add', 'create', 'edit', 'update', 'delete', 'remove', 'save', 'upload', 'start',
   'complete', 'mark', 'change', 'assign', 'select', 'filter', 'find', 'view', 'open',
   'close', 'raise', 'help', 'set up', 'setup', 'enable', 'disable', 'calculate',
+  'download', 'export', 'share', 'send', 'remind', 'mark complete', 'switch language',
 ];
 
 const KNOWN_ERROR_FRAGMENTS = [
@@ -337,6 +356,12 @@ const KNOWN_ERROR_FRAGMENTS = [
   'could not load', 'api server is running', 'route not found', 'internal server error',
   'please fix the errors below', 'failed to fetch', 'network error', 'admin access required',
   'not found', 'still referenced by other data',
+  'lower than the last recorded odometer', 'jumps unusually far',
+  'amount received cannot be more than amount billed',
+  'booking does not belong to the selected client', 'phase must be either',
+  'a photo file is required', 'a valid trip is required',
+  'set a due date and/or a due odometer reading',
+  'payment entry not found', 'service reminder not found', 'damage log entry not found',
 ];
 
 function escapeRegex(s) {

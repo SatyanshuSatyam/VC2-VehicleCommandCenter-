@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Box, Typography, Button, Chip, Dialog } from '@mui/material';
+import { Box, Typography, Button, Chip, Dialog, Alert, Stack } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import toast from 'react-hot-toast';
 import DataTable     from '../components/common/DataTable';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import { vehicleService } from '../services/vehicleService';
-import { formatKm } from '../utils/formatters';
+import { formatDate, formatKm } from '../utils/formatters';
+import { formatDaysLeft } from '../utils/alerts';
 import VehicleForm from '../components/forms/VehicleForm';
 
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -14,12 +16,37 @@ const SC = { available:'success', rented:'warning', maintenance:'error' };
 
 const Vehicles = () => {
   const [rows, setRows]   = useState([]);
+  const [alerts, setAlerts] = useState([]);
   const [busy, setBusy]   = useState(true);
   const [open, setOpen]   = useState(false);
   const [editItem, setEditItem] = useState(null);
 
-  const fetchData = () => { setBusy(true); vehicleService.getAll().then(r=>setRows(r.data.data||[])).catch(()=>setRows([])).finally(()=>setBusy(false)); };
+  const fetchData = () => {
+    setBusy(true);
+    Promise.all([vehicleService.getAll(), vehicleService.getDocumentAlerts()])
+      .then(([r, a]) => {
+        setRows(r.data.data || []);
+        setAlerts(a.data.data || []);
+      })
+      .catch(() => { setRows([]); setAlerts([]); })
+      .finally(() => setBusy(false));
+  };
   useEffect(() => { fetchData(); }, []);
+
+  const handleSubmit = async (data) => {
+    try {
+      const res = editItem
+        ? await vehicleService.update(editItem.id, data)
+        : await vehicleService.create(data);
+      const warnings = res.data.warnings || [];
+      warnings.forEach((w) => toast(w, { icon: '⚠️', duration: 6000 }));
+      toast.success(editItem ? 'Vehicle updated' : 'Vehicle added');
+      setOpen(false);
+      fetchData();
+    } catch (e) {
+      alert(e.response?.data?.message || e.message);
+    }
+  };
 
   const cols = [
     { key:'registrationNumber', label:'Reg. No.',  render:v=><strong>{v}</strong> },
@@ -49,16 +76,34 @@ const Vehicles = () => {
           ADD VEHICLE
         </Button>
       </Box>
+
+      {alerts.length > 0 && (
+        <Box sx={{ mb: 3 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1, color: 'var(--vc2-navy)' }}>
+            Document Expiry Alerts ({alerts.length}) — expiring within 30 days or expired
+          </Typography>
+          <Stack gap={1}>
+            {alerts.map((a) => (
+              <Alert
+                key={`${a.vehicleId}-${a.documentType}`}
+                severity={a.status === 'expired' ? 'error' : 'warning'}
+                variant="outlined"
+                sx={{ py: 0.25 }}
+              >
+                <strong>{a.registrationNumber}</strong> — {a.label}{' '}
+                {a.status === 'expired'
+                  ? `expired on ${formatDate(a.expiryDate)} (${formatDaysLeft(a.daysLeft)})`
+                  : `expires on ${formatDate(a.expiryDate)} (${formatDaysLeft(a.daysLeft)})`}
+              </Alert>
+            ))}
+          </Stack>
+        </Box>
+      )}
+
       <DataTable columns={cols} rows={rows} emptyMessage="No vehicles found." />
 
       <Dialog open={open} onClose={()=>setOpen(false)} fullWidth maxWidth="md">
-        <VehicleForm initialData={editItem} onSubmit={async (data)=>{
-          try {
-            if (editItem) await vehicleService.update(editItem.id, data);
-            else await vehicleService.create(data);
-            setOpen(false); fetchData();
-          } catch(e) { alert(e.response?.data?.message||e.message); }
-        }} onCancel={()=>setOpen(false)} />
+        <VehicleForm initialData={editItem} onSubmit={handleSubmit} onCancel={()=>setOpen(false)} />
       </Dialog>
     </Box>
   );

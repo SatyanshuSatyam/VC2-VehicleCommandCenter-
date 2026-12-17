@@ -1,4 +1,4 @@
-const { Booking, Vehicle, Client, Trip, Expense, sequelize } = require('../models');
+const { Booking, Vehicle, Client, Trip, Expense, DamageLog, sequelize } = require('../models');
 
 exports.getAllBookings = async (req, res, next) => {
   try {
@@ -94,6 +94,7 @@ exports.deleteBooking = async (req, res, next) => {
       const tripIds = booking.trips.map((trip) => trip.id);
       if (tripIds.length) {
         await Expense.destroy({ where: { tripId: tripIds }, transaction: t });
+        await DamageLog.destroy({ where: { tripId: tripIds }, transaction: t });
         await Trip.destroy({ where: { id: tripIds }, transaction: t });
       }
       await booking.destroy({ transaction: t });

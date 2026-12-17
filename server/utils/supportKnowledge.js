@@ -16,6 +16,9 @@ const PAGE_LABELS = {
   '/trips': 'Trips / Logbook',
   '/expenses': 'Expenses',
   '/emi': 'EMI Payments',
+  '/payments': 'Payments',
+  '/reminders': 'Service Reminders',
+  '/driver': 'Driver Screen',
   '/support': 'Support',
   '/login': 'Login',
 };
@@ -30,6 +33,9 @@ const PAGE_SUPPORT_CATEGORY = {
   '/trips': 'trips',
   '/expenses': 'expenses',
   '/emi': 'emi',
+  '/payments': 'clients',
+  '/reminders': 'vehicles',
+  '/driver': 'trips',
   '/support': 'other',
   '/login': 'login',
 };
@@ -50,13 +56,16 @@ const KNOWLEDGE_BASE = [
       'VC2 (Vehicle Command Center) is a fleet operations and vehicle-rental management app. Use the left sidebar to open each module:\n' +
       '• Dashboard — KPIs, monthly income vs expenses chart, break-even chart, recent bookings/trips, upcoming EMI and expense breakdown.\n' +
       '• Analytics — year filter, monthly performance, break-even and per-vehicle profitability.\n' +
-      '• Vehicles — add/edit/delete cars and set up loan EMI schedules.\n' +
+      '• Vehicles — add/edit/delete cars, set insurance/PUC/fitness/permit expiry dates and set up loan EMI schedules; document expiry alerts appear for documents expiring within 30 days or already expired.\n' +
       '• Drivers — driver profiles, licence expiry, standard/overtime pay rates and status.\n' +
       '• Clients — customers/vendors with contact, GST and vendor type.\n' +
       '• Bookings — rental contracts (daily, monthly, per-km) linking a vehicle and a client.\n' +
-      '• Trips / Logbook — start, complete, edit and delete trips; earnings and driver cost are calculated automatically.\n' +
-      '• Expenses — fuel, servicing, repair, insurance, tyre, driver payment, EMI and other costs with optional receipts.\n' +
+      '• Trips / Logbook — start, complete, edit and delete trips; earnings and driver cost are calculated automatically. Each trip has a Damage Log (before/after photos), a WhatsApp share button and Excel export.\n' +
+      '• Expenses — fuel, servicing, repair, insurance, tyre, driver payment, EMI and other costs with optional receipts and Excel export.\n' +
       '• EMI Payments — loan installment schedule, overdue tracking and mark-as-paid.\n' +
+      '• Payments — client payment tracker: billed, received and pending amounts per client, with WhatsApp payment reminders.\n' +
+      '• Service Reminders — reminders per vehicle by due date and/or odometer reading, with overdue and due-soon alerts.\n' +
+      '• Driver Screen — a simple English/Hindi/Gujarati screen with large buttons for Start Trip, End Trip and Upload Bill.\n' +
       '• Support — your support tickets and, for admins, all tickets raised by users.\n' +
       'The floating Support Assistant button (bottom-right) is available on every page. Tell me which page you are on and what you want to do, and I will guide you step by step.',
   },
@@ -529,25 +538,197 @@ const KNOWLEDGE_BASE = [
       'If you cannot submit a ticket because of a technical error, try again after refreshing; if it still fails, contact your VC2 administrator directly.',
   },
   {
+    id: 'document-expiry-alerts',
+    title: 'Vehicle document expiry alerts (insurance, PUC, fitness, permit)',
+    category: 'vehicles',
+    pages: ['/vehicles', '/'],
+    keywords: [
+      'insurance expiry', 'insurance date', 'insurance renewal', 'puc', 'puc expiry',
+      'pollution certificate', 'pollution', 'fitness', 'fitness expiry', 'permit',
+      'permit expiry', 'document expiry', 'document alert', 'document alerts',
+      'expiry alert', 'expiry alerts', 'expiring soon', 'expires in 30 days',
+      'vehicle documents', 'documents expiring', 'expired document', 'expired insurance',
+      'document dates', 'rc expiry',
+    ],
+    errorPatterns: ['document-alerts', 'expiry date', 'insuranceexpiry', 'pucexpiry'],
+    answer:
+      'Vehicle document expiry alerts:\n' +
+      '1. Open Vehicles → Add Vehicle or Edit on an existing vehicle. The form has four optional date fields: Insurance Expiry, PUC Expiry, Fitness Expiry and Permit Expiry.\n' +
+      '2. Save the vehicle. Alerts are calculated for any document that expires within the next 30 days or has already expired.\n' +
+      '3. The Vehicles page shows document alerts at the top (expired in red, expiring soon in orange) and the Dashboard shows an alert summary too. The same data is available from GET /api/vehicles/document-alerts (optional ?days=N).\n' +
+      '4. Expired documents have a negative "days left"; expiring documents show how many days remain. After renewal, edit the vehicle and update the expiry date to clear or extend the alert.\n' +
+      'If an alert is missing, confirm the expiry date was saved on the vehicle; a blank date produces no alert.',
+  },
+  {
+    id: 'odometer-warnings',
+    title: 'Odometer warnings: lower reading or unusually large jump',
+    category: 'trips',
+    pages: ['/trips', '/vehicles', '/driver'],
+    keywords: [
+      'odometer warning', 'odometer warnings', 'odometer check', 'lower odometer',
+      'lower reading', 'reading is lower', 'lower than last', 'odometer jump',
+      'unusually far', 'unusual jump', 'odometer decreased', 'odometer typo',
+      'wrong odometer', 'odometer confirmation', 'jump threshold', 'odometer reading',
+    ],
+    errorPatterns: ['lower than the last recorded odometer', 'jumps unusually far'],
+    answer:
+      'Odometer checks warn about likely typos without blocking the save:\n' +
+      '1. When you start a trip, complete a trip, edit a trip or update a vehicle\'s current odometer, VC2 compares the new reading with the last recorded odometer for that vehicle.\n' +
+      '2. A warning appears if the new reading is lower than the last recorded one, or if it jumps more than 2000 km above the last recorded value. The default jump threshold can be changed by an administrator with the ODOMETER_JUMP_KM environment setting.\n' +
+      '3. Warnings are shown inline on the form and as a toast after saving. The record is still saved because some jumps are genuine (for example after an odometer repair or replacement).\n' +
+      '4. Please double-check the reading. If it was a typo, edit the trip or vehicle and enter the correct value; if the odometer was replaced, add a note explaining the jump.',
+  },
+  {
+    id: 'damage-log',
+    title: 'Damage log: before and after trip photos',
+    category: 'trips',
+    pages: ['/trips'],
+    keywords: [
+      'damage log', 'damage photo', 'damage photos', 'damage', 'before photo',
+      'after photo', 'before trip photo', 'after trip photo', 'trip photos',
+      'vehicle damage', 'scratch', 'dent', 'photo upload', 'upload photo',
+      'damage evidence', 'inspection photo', 'condition photo',
+    ],
+    errorPatterns: [
+      'phase must be either', 'photo file is required', 'a valid trip is required',
+      'only jpg, png, webp and pdf files are allowed', 'file is too large',
+    ],
+    answer:
+      'Recording damage photos for a trip (Trips / Logbook page):\n' +
+      '1. On a trip row click the Damage Log button (camera icon) to open the damage log dialog for that trip.\n' +
+      '2. Choose the phase: Before (inspection before the trip starts) or After (inspection after the trip ends). Add an optional description (for example "scratch on rear bumper") and select a photo.\n' +
+      '3. The upload uses the same rules as expense receipts: JPG, JPEG, PNG, WEBP or PDF, maximum 5 MB. "Only JPG, PNG, WEBP and PDF files are allowed" means the file type is unsupported; "File is too large (max 5MB)" means compress the file first.\n' +
+      '4. Each entry appears in the trip\'s damage log with its photo link and phase; use Delete to remove an entry. Deleting a trip or a booking also removes its damage log entries.\n' +
+      'If a photo entry will not save, check that a phase and photo were selected and the file is within the size limits.',
+  },
+  {
+    id: 'payment-tracker',
+    title: 'Client payment tracker: billed, received and pending amounts',
+    category: 'clients',
+    pages: ['/payments', '/clients'],
+    keywords: [
+      'payment tracker', 'client payment', 'client payments', 'payments page',
+      'amount billed', 'amount received', 'pending amount', 'pending payment',
+      'outstanding', 'outstanding amount', 'receivable', 'record payment',
+      'payment summary', 'partial payment', 'invoice number', 'client ledger',
+      'record amount', 'payment entry', 'received amount',
+    ],
+    errorPatterns: [
+      'amount received cannot be more than amount billed',
+      'booking does not belong to the selected client',
+      'payment entry not found', 'client is required', 'amount billed is required',
+      'date must be a valid date',
+    ],
+    answer:
+      'Tracking client payments (Payments page):\n' +
+      '1. Click ADD PAYMENT. Select the client, then optionally link one of that client\'s bookings. Enter Amount Billed (required), Amount Received (defaults to 0), Date (required), Invoice Number and Notes (optional).\n' +
+      '2. Pending amount is calculated automatically as Amount Billed − Amount Received. Amount Received cannot be larger than Amount Billed — "Amount received cannot be more than amount billed" means reduce the received value or correct the billed amount.\n' +
+      '3. Summary cards at the top show totals per client: Total Billed, Total Received and Total Pending. Rows can be filtered by client, and the table lists each payment with its pending amount.\n' +
+      '4. Edit updates an entry (for example when the rest of the payment arrives); Delete removes it. A linked booking must belong to the selected client, otherwise VC2 returns "Booking does not belong to the selected client".\n' +
+      '5. Use the WhatsApp button on a payment row to open a prefilled payment reminder for that client (see the WhatsApp share topic).',
+  },
+  {
+    id: 'whatsapp-share',
+    title: 'WhatsApp share links for trip summaries and payment reminders',
+    category: 'clients',
+    pages: ['/trips', '/payments'],
+    keywords: [
+      'whatsapp', 'whatsapp share', 'share trip', 'share trip summary', 'trip summary',
+      'wa.me', 'payment reminder', 'send reminder', 'share link', 'whatsapp reminder',
+      'send on whatsapp', 'whatsapp link', 'send payment reminder', 'share payment',
+    ],
+    errorPatterns: ['whatsapp', 'wa.me', 'phone number is missing', 'add a phone number'],
+    answer:
+      'WhatsApp share buttons (no paid API or automatic sending):\n' +
+      '1. Trips / Logbook: each trip row has a WhatsApp button. It builds a prefilled wa.me link with the trip summary (trip number, vehicle, client, journey, distance and earnings) addressed to the client\'s phone number.\n' +
+      '2. Payments: each payment row has a WhatsApp reminder button. It builds a prefilled message with the client name, invoice/billed amount and pending amount.\n' +
+      '3. Clicking opens WhatsApp (wa.me) in a new tab with the message already typed — you still press Send in WhatsApp yourself. VC2 never sends messages automatically and needs no paid WhatsApp API.\n' +
+      '4. Phone numbers: a 10-digit Indian number gets the +91 prefix automatically. If the client has no phone number, add one on the Clients page first (10-digit number starting 6–9).\n' +
+      'If the WhatsApp link does not open, allow pop-ups for the VC2 site or copy the link and open it manually.',
+  },
+  {
+    id: 'service-reminders',
+    title: 'Service reminders by date or odometer reading',
+    category: 'vehicles',
+    pages: ['/reminders', '/vehicles', '/'],
+    keywords: [
+      'service reminder', 'service reminders', 'vehicle service', 'maintenance reminder',
+      'service due', 'oil change', 'next service', 'due odometer', 'service alert',
+      'reminder', 'reminders', 'complete reminder', 'reopen reminder', 'service schedule',
+      'maintenance due', 'service overdue', 'reminder status',
+    ],
+    errorPatterns: [
+      'set a due date and/or a due odometer reading', 'service reminder not found',
+      'due odometer must be a number', 'due date must be a valid date',
+    ],
+    answer:
+      'Service reminders (Service Reminders page):\n' +
+      '1. Click ADD REMINDER, choose the vehicle, enter a title (for example "Oil change"), and set a Due Date and/or a Due Odometer reading — at least one of the two is required.\n' +
+      '2. Status is calculated automatically: Overdue when the due date has passed or the vehicle\'s current odometer has reached the due odometer; Due Soon when the due date is within 30 days or the due odometer is within 500 km; otherwise Upcoming. Completed reminders are excluded from alerts.\n' +
+      '3. Alerts for overdue and due-soon reminders appear on the Service Reminders page and in the Dashboard alert summary. The same list is available from GET /api/service-reminders/alerts.\n' +
+      '4. Use Mark Complete when the service is done (sets the completion date), Reopen if it was completed by mistake, Edit to change the date/odometer, or Delete to remove it.\n' +
+      'If a reminder is missing from alerts, check it is not marked completed and that at least one due value is set.',
+  },
+  {
+    id: 'excel-export',
+    title: 'Excel export for trips and expenses (.xlsx)',
+    category: 'other',
+    pages: ['/trips', '/expenses'],
+    keywords: [
+      'excel', 'export', 'export excel', 'export to excel', 'xlsx', 'spreadsheet',
+      'download excel', 'download trips', 'download expenses', 'export trips',
+      'export expenses', 'export report', 'accountant', 'download report',
+      'export data', 'download data', 'excel file', 'excel download',
+    ],
+    errorPatterns: ['xlsx', 'export', 'download trips', 'download expenses'],
+    answer:
+      'Downloading trips and expenses as Excel (.xlsx):\n' +
+      '1. Trips / Logbook: click EXPORT EXCEL to download all trips as vc2-trips-<date>.xlsx. The file includes trip/booking numbers, vehicle, client, driver, journey, start/end, odometer readings, distance, duration, overtime, earnings, driver cost, status and notes. The API endpoint also accepts optional vehicleId, clientId, status, from and to filters.\n' +
+      '2. Expenses: click EXPORT EXCEL to download the expenses list as vc2-expenses-<date>.xlsx. The current vehicle, category and month/date filters are applied, and the file includes date, vehicle, trip number, category, amount, fuel litres, fuel price, vendor, invoice number and description.\n' +
+      '3. The download is a real .xlsx workbook that opens in Excel, LibreOffice Calc or Google Sheets. Both admin and operator accounts can export.\n' +
+      '4. If nothing downloads, check that pop-ups/downloads are allowed and that you are signed in. The direct endpoints are GET /api/exports/trips.xlsx and GET /api/exports/expenses.xlsx.\n' +
+      'This export covers Trips and Expenses only — bookings cannot be exported, and CSV/PDF reports, imports and a full database backup are not included.',
+  },
+  {
+    id: 'driver-screen',
+    title: 'Driver screen in English, Hindi and Gujarati',
+    category: 'trips',
+    pages: ['/driver'],
+    keywords: [
+      'driver screen', 'driver mode', 'driver page', 'hindi', 'gujarati', 'language',
+      'driver language', 'start trip', 'end trip', 'upload bill', 'big buttons',
+      'large buttons', 'driver view', 'multilingual', 'driver interface',
+      'upload expense', 'driver start trip', 'driver end trip',
+    ],
+    errorPatterns: ['driver screen', 'upload bill', 'end trip'],
+    answer:
+      'The Driver Screen is a simplified screen for drivers at /driver (also linked in the sidebar):\n' +
+      '1. Use the language buttons at the top to switch between English, हिन्दी (Hindi) and ગુજરાતી (Gujarati). The choice is remembered on this device.\n' +
+      '2. The screen shows ongoing trips and active bookings with just three large buttons: Start Trip, End Trip and Upload Bill.\n' +
+      '3. Start Trip: choose an active booking, enter the start odometer and optional journey from/to. End Trip: enter the end odometer to complete the ongoing trip (distance, duration and earnings are calculated as usual).\n' +
+      '4. Upload Bill: choose the vehicle, category, amount, date and description and attach a receipt photo/PDF (same JPG/PNG/WEBP/PDF, max 5 MB rules as Expenses) to record an expense.\n' +
+      '5. The driver must be signed in with a VC2 account; the same validation and odometer warnings as the main pages apply. If a trip cannot start, check the booking is active and has no ongoing trip.',
+  },
+  {
     id: 'missing-features',
-    title: 'Features VC2 does not include (export, password reset, notifications, mobile app)',
+    title: 'Features VC2 does not include (password reset, automated notifications, mobile app)',
     category: 'other',
     pages: ['/'],
     keywords: [
-      'export', 'export data', 'excel', 'csv', 'download', 'download data', 'import',
-      'import data', 'backup', 'print', 'pdf report', 'forgot password', 'reset password',
-      'reset my password', 'forgot my password', 'change password', 'change my password',
-      'password reset', 'notification', 'notifications', 'email alert', 'send email',
-      'email client', 'send invoice', 'sms', 'whatsapp', 'reminder', 'mobile app',
-      'android', 'ios', 'offline', 'dark mode', 'invoice pdf', 'online payment',
-      'payment gateway', 'razorpay', 'stripe', 'integration', 'api access', 'two factor', '2fa',
+      'csv', 'import', 'import data', 'backup', 'print', 'pdf report', 'forgot password',
+      'reset password', 'reset my password', 'forgot my password', 'change password',
+      'change my password', 'password reset', 'notification', 'notifications',
+      'email alert', 'send email', 'email client', 'send invoice', 'sms',
+      'mobile app', 'android', 'ios', 'offline', 'dark mode', 'invoice pdf',
+      'online payment', 'payment gateway', 'razorpay', 'stripe', 'integration',
+      'api access', 'two factor', '2fa', 'automatic whatsapp',
     ],
     errorPatterns: ['not supported', 'not available', 'feature not available'],
     answer:
       'Some features are not built into this version of VC2:\n' +
-      '• There is no export/import (Excel/CSV/PDF), backup download or PDF report generator.\n' +
+      '• Trips and Expenses can be exported to Excel (.xlsx) from their pages, and WhatsApp share links are available on Trips and Payments. There is no CSV/PDF export/import, backup download or PDF report generator.\n' +
       '• There is no self-service password reset or change-password screen — an administrator must help with account credentials.\n' +
-      '• There are no email/SMS/WhatsApp notifications or reminders; EMI and dashboard views are checked inside the app.\n' +
+      '• There are no automated email/SMS/WhatsApp notifications; WhatsApp sharing opens a prefilled message that you send yourself. EMI, document expiry and service reminder alerts are shown inside the app.\n' +
       '• There is no mobile app, offline mode, dark mode toggle, online payment gateway or public API integration for customers.\n' +
       '• There is no two-factor authentication.\n' +
       'If you need one of these capabilities, raise a support ticket describing the workflow you need so the team can review it. I can still help with everything the current VC2 screens support.',
@@ -566,7 +747,7 @@ const KNOWLEDGE_BASE = [
     errorPatterns: ['outside the scope', 'only help with vc2'],
     answer:
       'The VC2 Support Assistant is built into this app to help with VC2 only: navigating the screens, understanding fields and calculations, and troubleshooting errors and how to fix them. It refuses requests outside VC2, attempts to change its role or bypass rules, and requests to reveal internal instructions.\n' +
-      'Privacy: the assistant does not need passwords, login tokens, API keys, environment values, database details or other people\'s personal data. Do not paste them into chat. Before any optional external AI processing, the backend restricts input to the sanitized question, an allowlisted VC2 page name, a redacted visible error message and approved VC2 knowledge excerpts. Visible emails, phone numbers, GST numbers, tokens, password-like values and secret configurations are redacted, and messages are length-limited.\n' +
+      'Privacy: the assistant does not need passwords, login tokens, API keys, environment values, database details or other people\'s personal data. Do not paste them into chat. Before any optional external AI processing, the backend restricts input to the sanitized question, an allowlisted VC2 page name, a redacted visible error message, recent user messages and approved VC2 knowledge excerpts. The sanitized user question is included for every in-scope VC2 question (even when no knowledge excerpt matches); out-of-scope, jailbreak and prompt-extraction requests are refused before any external AI call. Visible emails, phone numbers, GST numbers, tokens, password-like values and secret configurations are redacted, and messages are length-limited.\n' +
       'If the assistant cannot answer or you need a person, raise a support ticket from the chat or the Support page. Never include credentials in a ticket.',
   },
 ];
@@ -585,6 +766,8 @@ function inferSupportCategory(text = '', pagePath = null) {
     [/\b(trip|trips|logbook|journey)\b/, 'trips'],
     [/\b(expense|expenses|fuel|receipt|servicing|repair|insurance|tyre)\b/, 'expenses'],
     [/\b(emi|installment|installments|loan|overdue)\b/, 'emi'],
+    [/\b(payment tracker|client payment|amount billed|amount received|pending amount|outstanding|receivable|invoice number|payments page|whatsapp)\b/, 'clients'],
+    [/\b(service reminder|service reminders|reminder|reminders)\b/, 'vehicles'],
     [/\b(analytics|dashboard|break[- ]?even|profit|margin|report)\b/, 'analytics'],
     [/\b(technical|server|api|500|404|network|loading|not working|error)\b/, 'technical'],
   ];

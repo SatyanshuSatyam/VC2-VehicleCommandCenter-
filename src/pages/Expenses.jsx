@@ -2,11 +2,14 @@ import { useState, useEffect, useMemo } from 'react';
 import { Box, Typography, Button, Dialog, DialogTitle, DialogContent, IconButton, Tooltip, TextField, FormControlLabel, Switch, MenuItem } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import DownloadIcon from '@mui/icons-material/Download';
+import toast from 'react-hot-toast';
 import DataTable from '../components/common/DataTable';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import ExpenseForm from '../components/forms/ExpenseForm';
 import { expenseService } from '../services/expenseService';
+import { exportService } from '../services/exportService';
 import { vehicleService } from '../services/vehicleService';
 import { formatCurrency, formatDate, assetUrl } from '../utils/formatters';
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS } from '../utils/constants';
@@ -25,6 +28,7 @@ const Expenses = () => {
   const [allTime, setAllTime] = useState(false);
   const [vehicleFilterId, setVehicleFilterId] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   const fetchData = async () => {
     setBusy(true);
@@ -121,6 +125,28 @@ const Expenses = () => {
     }
   };
 
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const params = {};
+      if (vehicleFilterId) params.vehicleId = vehicleFilterId;
+      if (categoryFilter) params.category = categoryFilter;
+      if (!allTime) {
+        const month = String(selectedMonth + 1).padStart(2, '0');
+        const lastDay = new Date(selectedYear, selectedMonth + 1, 0).getDate();
+        params.from = `${selectedYear}-${month}-01`;
+        params.to = `${selectedYear}-${month}-${String(lastDay).padStart(2, '0')}`;
+      }
+      await exportService.downloadExpenses(params);
+      toast.success('Expenses exported to Excel');
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to export expenses. Please try again.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   if (busy) return <LoadingSpinner msg="Loading expenses..." />;
 
   return (
@@ -134,14 +160,25 @@ const Expenses = () => {
             Showing {filtered.length} — {formatCurrency(filteredTotal)}
           </Typography>
         </Box>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          sx={{ bgcolor: 'var(--vc2-navy)', fontFamily: 'Rajdhani', fontWeight: 600, letterSpacing: 1 }}
-          onClick={() => { setEditItem(null); setIsModalOpen(true); }}
-        >
-          ADD EXPENSE
-        </Button>
+        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+          <Button
+            variant="outlined"
+            startIcon={<DownloadIcon />}
+            disabled={exporting}
+            onClick={handleExport}
+            sx={{ fontFamily: 'Rajdhani', fontWeight: 600, letterSpacing: 1 }}
+          >
+            {exporting ? 'EXPORTING...' : 'EXPORT EXCEL'}
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            sx={{ bgcolor: 'var(--vc2-navy)', fontFamily: 'Rajdhani', fontWeight: 600, letterSpacing: 1 }}
+            onClick={() => { setEditItem(null); setIsModalOpen(true); }}
+          >
+            ADD EXPENSE
+          </Button>
+        </Box>
       </Box>
 
       {error && <Typography color="error" sx={{ mb: 2 }}>{error}</Typography>}

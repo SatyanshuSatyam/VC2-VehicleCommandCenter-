@@ -20,6 +20,8 @@ const connectDB = async () => {
     // Run `npm run seed` to recreate the schema, or add migrations for production.
     if (process.env.NODE_ENV === 'development') {
       await sequelize.sync();
+      const { applySchemaPatches } = require('../utils/schemaPatches');
+      await applySchemaPatches();
       console.log('✅  Database schema synced');
     }
   } catch (err) {

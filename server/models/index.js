@@ -7,6 +7,9 @@ const Trip       = require('./Trip');
 const Expense    = require('./Expense');
 const EMIPayment = require('./EMIPayment');
 const SupportTicket = require('./SupportTicket');
+const DamageLog = require('./DamageLog');
+const ClientPayment = require('./ClientPayment');
+const ServiceReminder = require('./ServiceReminder');
 const { sequelize } = require('../config/database');
 
 // ─── Associations ─────────────────────────────────
@@ -33,4 +36,21 @@ EMIPayment.belongsTo(Vehicle, { foreignKey: 'vehicleId', as: 'vehicle' });
 User.hasMany(SupportTicket, { foreignKey: 'userId', as: 'supportTickets', onDelete: 'SET NULL' });
 SupportTicket.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
-module.exports = { User, Vehicle, Driver, Client, Booking, Trip, Expense, EMIPayment, SupportTicket, sequelize };
+// Damage log (before/after trip photos)
+Trip.hasMany(DamageLog, { foreignKey: 'tripId', as: 'damageLogs', onDelete: 'CASCADE' });
+DamageLog.belongsTo(Trip, { foreignKey: 'tripId', as: 'trip' });
+
+// Client payment tracker
+Client.hasMany(ClientPayment, { foreignKey: 'clientId', as: 'payments', onDelete: 'CASCADE' });
+ClientPayment.belongsTo(Client, { foreignKey: 'clientId', as: 'client' });
+Booking.hasMany(ClientPayment, { foreignKey: 'bookingId', as: 'payments', onDelete: 'SET NULL' });
+ClientPayment.belongsTo(Booking, { foreignKey: 'bookingId', as: 'booking' });
+
+// Service reminders
+Vehicle.hasMany(ServiceReminder, { foreignKey: 'vehicleId', as: 'serviceReminders', onDelete: 'CASCADE' });
+ServiceReminder.belongsTo(Vehicle, { foreignKey: 'vehicleId', as: 'vehicle' });
+
+module.exports = {
+  User, Vehicle, Driver, Client, Booking, Trip, Expense, EMIPayment, SupportTicket,
+  DamageLog, ClientPayment, ServiceReminder, sequelize,
+};

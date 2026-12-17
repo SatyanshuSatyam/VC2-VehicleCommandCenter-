@@ -14,6 +14,11 @@ const Vehicle = sequelize.define('Vehicle', {
   purchasePrice:          { type: DataTypes.DECIMAL(12,2), allowNull: false },
   currentOdometer:        { type: DataTypes.DECIMAL(10,2), defaultValue: 0 },
   status:                 { type: DataTypes.ENUM('available','rented','maintenance'), defaultValue: 'available' },
+  // Document expiry dates
+  insuranceExpiry:        { type: DataTypes.DATEONLY },
+  pucExpiry:              { type: DataTypes.DATEONLY },
+  fitnessExpiry:          { type: DataTypes.DATEONLY },
+  permitExpiry:           { type: DataTypes.DATEONLY },
   // EMI fields
   hasEmi:                 { type: DataTypes.BOOLEAN, defaultValue: false },
   emiLoanAmount:          { type: DataTypes.DECIMAL(12,2) },

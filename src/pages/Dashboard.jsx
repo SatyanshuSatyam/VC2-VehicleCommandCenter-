@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Typography, Chip } from '@mui/material';
+import { Box, Typography, Chip, Button } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
@@ -13,12 +14,16 @@ import { bookingService } from '../services/bookingService';
 import { tripService } from '../services/tripService';
 import { emiService } from '../services/emiService';
 import { expenseService } from '../services/expenseService';
+import { vehicleService } from '../services/vehicleService';
+import { serviceReminderService } from '../services/serviceReminderService';
 import { formatCurrency, formatDate, formatKm } from '../utils/formatters';
+import { formatDaysLeft } from '../utils/alerts';
 import { BOOKING_STATUS_COLORS, EXPENSE_CATEGORY_LABELS } from '../utils/constants';
 
 const currentYear = new Date().getFullYear();
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [dashboard, setDashboard] = useState(null);
@@ -28,6 +33,8 @@ const Dashboard = () => {
   const [trips, setTrips] = useState([]);
   const [emis, setEmis] = useState([]);
   const [expenses, setExpenses] = useState([]);
+  const [docAlerts, setDocAlerts] = useState([]);
+  const [reminderAlerts, setReminderAlerts] = useState([]);
 
   useEffect(() => {
     Promise.all([
@@ -38,8 +45,10 @@ const Dashboard = () => {
       tripService.getAll(),
       emiService.getAll(),
       expenseService.getAll(),
+      vehicleService.getDocumentAlerts(),
+      serviceReminderService.getAlerts(),
     ])
-      .then(([dash, month, be, book, trip, emi, exp]) => {
+      .then(([dash, month, be, book, trip, emi, exp, docs, reminders]) => {
         setDashboard(dash.data.data || null);
         setMonthly(month.data.data || []);
         setBreakEven(be.data.data || []);
@@ -47,6 +56,8 @@ const Dashboard = () => {
         setTrips(trip.data.data || []);
         setEmis(emi.data.data || []);
         setExpenses(exp.data.data || []);
+        setDocAlerts(docs.data.data || []);
+        setReminderAlerts(reminders.data.data || []);
       })
       .catch((err) => {
         console.error(err);
@@ -114,6 +125,72 @@ const Dashboard = () => {
         <MetricCard title="Total Costs (expenses + EMI)" value={formatCurrency(totals.costs)} icon={<TrendingDownIcon fontSize="inherit" />} />
         <MetricCard title="Net Profit" value={formatCurrency(totals.net)} icon={totals.net >= 0 ? <TrendingUpIcon /> : <TrendingDownIcon />} />
         <MetricCard title="Fleet Available" value={totals.availableVehicles} subtitle={`${totals.ongoingTrips} trip(s) ongoing`} icon={<DirectionsCarIcon />} />
+      </Box>
+
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(340px,1fr))', gap: 2 }}>
+        <Box sx={cardStyle}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
+            <Typography sx={{ fontWeight: 700 }}>Document Expiry Alerts ({docAlerts.length})</Typography>
+            <Button size="small" onClick={() => navigate('/vehicles')}>View Vehicles</Button>
+          </Box>
+          {docAlerts.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">No documents expiring in the next 30 days.</Typography>
+          ) : (
+            <Box component="ul" sx={listStyle}>
+              {docAlerts.slice(0, 5).map((a) => (
+                <Box component="li" key={`${a.vehicleId}-${a.documentType}`} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'center' }}>
+                  <Box>
+                    <Typography variant="body2" fontWeight={600}>{a.registrationNumber} — {a.label}</Typography>
+                    <Typography variant="caption" color="text.secondary">{formatDate(a.expiryDate)}</Typography>
+                  </Box>
+                  <Chip
+                    label={formatDaysLeft(a.daysLeft)}
+                    color={a.status === 'expired' ? 'error' : 'warning'}
+                    size="small"
+                  />
+                </Box>
+              ))}
+              {docAlerts.length > 5 && (
+                <Typography variant="caption" color="text.secondary">+{docAlerts.length - 5} more on the Vehicles page</Typography>
+              )}
+            </Box>
+          )}
+        </Box>
+
+        <Box sx={cardStyle}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
+            <Typography sx={{ fontWeight: 700 }}>Service Reminder Alerts ({reminderAlerts.length})</Typography>
+            <Button size="small" onClick={() => navigate('/reminders')}>View Reminders</Button>
+          </Box>
+          {reminderAlerts.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">No service reminders are overdue or due soon.</Typography>
+          ) : (
+            <Box component="ul" sx={listStyle}>
+              {reminderAlerts.slice(0, 5).map((r) => (
+                <Box component="li" key={r.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'center' }}>
+                  <Box>
+                    <Typography variant="body2" fontWeight={600}>
+                      {r.vehicle?.registrationNumber || '—'} — {r.title}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {r.dueDate ? `Due ${formatDate(r.dueDate)}` : ''}
+                      {r.dueDate && r.dueOdometer !== null && r.dueOdometer !== undefined ? ' · ' : ''}
+                      {r.dueOdometer !== null && r.dueOdometer !== undefined ? `${formatKm(r.dueOdometer)}` : ''}
+                    </Typography>
+                  </Box>
+                  <Chip
+                    label={r.reminderStatus === 'overdue' ? 'Overdue' : 'Due soon'}
+                    color={r.reminderStatus === 'overdue' ? 'error' : 'warning'}
+                    size="small"
+                  />
+                </Box>
+              ))}
+              {reminderAlerts.length > 5 && (
+                <Typography variant="caption" color="text.secondary">+{reminderAlerts.length - 5} more on the Service Reminders page</Typography>
+              )}
+            </Box>
+          )}
+        </Box>
       </Box>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(380px,1fr))', gap: 2 }}>

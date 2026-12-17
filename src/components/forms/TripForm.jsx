@@ -3,6 +3,7 @@ import { Box, TextField, Button, Stack, MenuItem, Alert, CircularProgress, Typog
 import { bookingService } from '../../services/bookingService';
 import { driverService } from '../../services/driverService';
 import { toDateTimeInput } from '../../utils/formatters';
+import { getOdometerWarnings } from '../../utils/odometer';
 
 const TripForm = ({ initialData = null, mode = 'create', onSubmit, onCancel }) => {
   const isComplete = mode === 'complete';
@@ -99,6 +100,27 @@ const TripForm = ({ initialData = null, mode = 'create', onSubmit, onCancel }) =
     (d) => d.status === 'available' || String(d.id) === String(form.driverId)
   );
 
+  const selectedBooking = bookings.find((b) => String(b.id) === String(form.bookingId));
+  const lastRecordedOdometer = parseFloat(
+    selectedBooking?.vehicle?.currentOdometer
+      ?? initialData?.booking?.vehicle?.currentOdometer
+      ?? 0
+  ) || 0;
+
+  let startWarnings = [];
+  if (!isComplete && form.startOdometer !== '' && form.startOdometer !== null) {
+    const unchangedEdit = isEdit && parseFloat(form.startOdometer) === parseFloat(initialData?.startOdometer);
+    if (!unchangedEdit) {
+      startWarnings = getOdometerWarnings(form.startOdometer, lastRecordedOdometer, 'Start odometer');
+    }
+  }
+
+  let endWarnings = [];
+  if (isComplete && form.endOdometer !== '' && form.endOdometer !== null) {
+    const baseline = lastRecordedOdometer > 0 ? lastRecordedOdometer : parseFloat(initialData?.startOdometer || 0);
+    endWarnings = getOdometerWarnings(form.endOdometer, baseline, 'End odometer');
+  }
+
   return (
     <Box component="form" onSubmit={handleSubmit} sx={{ p: 3, gap: 2, display: 'flex', flexDirection: 'column' }}>
       {loadError && <Alert severity="error">{loadError}</Alert>}
@@ -139,6 +161,7 @@ const TripForm = ({ initialData = null, mode = 'create', onSubmit, onCancel }) =
 
           <TextField label="Start Odometer (km)" name="startOdometer" type="number" value={form.startOdometer}
             onChange={handleChange} error={!!errors.startOdometer} helperText={errors.startOdometer} fullWidth />
+          {startWarnings.map((w, idx) => <Alert key={idx} severity="warning">{w}</Alert>)}
 
           <Stack direction="row" gap={2}>
             <TextField label="Journey From" name="journeyFrom" value={form.journeyFrom} onChange={handleChange} fullWidth />
@@ -154,6 +177,7 @@ const TripForm = ({ initialData = null, mode = 'create', onSubmit, onCancel }) =
             fullWidth slotProps={{ inputLabel: { shrink: true } }} />
           <TextField label="End Odometer (km)" name="endOdometer" type="number" value={form.endOdometer}
             onChange={handleChange} error={!!errors.endOdometer} helperText={errors.endOdometer} fullWidth />
+          {endWarnings.map((w, idx) => <Alert key={idx} severity="warning">{w}</Alert>)}
         </>
       )}
 

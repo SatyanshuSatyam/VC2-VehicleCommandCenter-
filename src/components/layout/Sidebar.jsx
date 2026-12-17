@@ -9,6 +9,9 @@ import BookOnlineIcon    from '@mui/icons-material/BookOnline';
 import RouteIcon         from '@mui/icons-material/Route';
 import ReceiptIcon       from '@mui/icons-material/Receipt';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
+import PaymentsIcon from '@mui/icons-material/Payments';
+import BuildIcon from '@mui/icons-material/Build';
+import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import SupportAgentIcon from '@mui/icons-material/SupportAgent';
 
 const NAV = [
@@ -21,6 +24,9 @@ const NAV = [
   { label:'Trips / Logbook', path:'/trips',   icon:<RouteIcon /> },
   { label:'Expenses',      path:'/expenses',  icon:<ReceiptIcon /> },
   { label:'EMI Payments',  path:'/emi',       icon:<AccountBalanceIcon /> },
+  { label:'Payments',      path:'/payments',  icon:<PaymentsIcon /> },
+  { label:'Service Reminders', path:'/reminders', icon:<BuildIcon /> },
+  { label:'Driver Screen', path:'/driver',    icon:<AssignmentIndIcon /> },
   { label:'Support',       path:'/support',   icon:<SupportAgentIcon /> },
 ];
 

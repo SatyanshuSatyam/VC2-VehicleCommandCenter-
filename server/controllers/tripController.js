@@ -1,5 +1,6 @@
-const { Trip, Booking, Driver, Vehicle, Expense, sequelize } = require('../models');
+const { Trip, Booking, Client, Driver, Vehicle, Expense, DamageLog, sequelize } = require('../models');
 const { calculateTripEarnings, calculateDriverCost } = require('../utils/calculations');
+const { checkOdometerReading } = require('../utils/odometer');
 
 const badRequest = (message, statusCode = 400) => {
   const err = new Error(message);
@@ -8,7 +9,7 @@ const badRequest = (message, statusCode = 400) => {
 };
 
 const TRIP_INCLUDE = [
-  { model: Booking, as: 'booking', include: [{ model: Vehicle, as: 'vehicle' }] },
+  { model: Booking, as: 'booking', include: [{ model: Vehicle, as: 'vehicle' }, { model: Client, as: 'client' }] },
   { model: Driver,  as: 'driver' },
 ];
 
@@ -23,7 +24,7 @@ exports.getAllTrips = async (req, res, next) => {
           model: Booking,
           as: 'booking',
           where: vehicleId ? { vehicleId } : undefined,
-          include: [{ model: Vehicle, as: 'vehicle' }],
+          include: [{ model: Vehicle, as: 'vehicle' }, { model: Client, as: 'client' }],
         },
         { model: Driver, as: 'driver' },
       ],
@@ -52,12 +53,21 @@ exports.createTrip = async (req, res, next) => {
       throw badRequest('Booking, start date/time and start odometer are required');
     }
 
+    const warnings = [];
     const result = await sequelize.transaction(async (t) => {
       const booking = await Booking.findByPk(bookingId, { transaction: t });
       if (!booking || booking.status !== 'active') throw badRequest('Invalid or inactive booking');
 
       const ongoing = await Trip.findOne({ where: { bookingId, status: 'ongoing' }, transaction: t });
       if (ongoing) throw badRequest('This booking already has an ongoing trip');
+
+      const vehicle = await Vehicle.findByPk(booking.vehicleId, { transaction: t });
+      if (!vehicle) throw badRequest('Vehicle not found');
+      warnings.push(...checkOdometerReading({
+        reading: startOdometer,
+        lastReading: vehicle.currentOdometer,
+        label: 'Start odometer',
+      }));
 
       let driver = null;
       if (driverId) {
@@ -77,17 +87,18 @@ exports.createTrip = async (req, res, next) => {
       }, { transaction: t });
 
       if (driver) await driver.update({ status: 'on-trip' }, { transaction: t });
-      await Vehicle.update({ status: 'rented' }, { where: { id: booking.vehicleId }, transaction: t });
+      await vehicle.update({ status: 'rented' }, { transaction: t });
       return trip;
     });
 
     const data = await Trip.findByPk(result.id, { include: TRIP_INCLUDE });
-    res.status(201).json({ success: true, data });
+    res.status(201).json({ success: true, data, warnings });
   } catch (e) { next(e); }
 };
 
 exports.updateTrip = async (req, res, next) => {
   try {
+    const warnings = new Set();
     const result = await sequelize.transaction(async (t) => {
       const trip = await Trip.findByPk(req.params.id, {
         include: [
@@ -115,6 +126,23 @@ exports.updateTrip = async (req, res, next) => {
           throw badRequest('End odometer must be greater than start odometer');
         }
         data.endOdometer = newEndOdometer;
+      }
+
+      const vehicleForOdometer = await Vehicle.findByPk(trip.booking.vehicleId, { transaction: t });
+      const lastRecorded = vehicleForOdometer ? parseFloat(vehicleForOdometer.currentOdometer) || 0 : 0;
+      const startOdometerChanged = data.startOdometer !== undefined
+        && Number.isFinite(newStartOdometer)
+        && newStartOdometer !== parseFloat(trip.startOdometer);
+      if (startOdometerChanged) {
+        checkOdometerReading({ reading: newStartOdometer, lastReading: lastRecorded, label: 'Start odometer' })
+          .forEach((w) => warnings.add(w));
+      }
+      if (newEndOdometer !== null) {
+        checkOdometerReading({
+          reading: newEndOdometer,
+          lastReading: lastRecorded > 0 ? lastRecorded : newStartOdometer,
+          label: 'End odometer',
+        }).forEach((w) => warnings.add(w));
       }
 
       // Reassigning the driver keeps availability flags consistent.
@@ -162,12 +190,13 @@ exports.updateTrip = async (req, res, next) => {
     });
 
     const data = await Trip.findByPk(result.id, { include: TRIP_INCLUDE });
-    res.json({ success: true, data });
+    res.json({ success: true, data, warnings: [...warnings] });
   } catch (e) { next(e); }
 };
 
 exports.completeTrip = async (req, res, next) => {
   try {
+    const warnings = new Set();
     const result = await sequelize.transaction(async (t) => {
       const trip = await Trip.findByPk(req.params.id, {
         include: [{ model: Booking, as: 'booking' }, { model: Driver, as: 'driver' }],
@@ -208,6 +237,11 @@ exports.completeTrip = async (req, res, next) => {
       const vehicle = await Vehicle.findByPk(trip.booking.vehicleId, { transaction: t });
       if (vehicle) {
         const current = parseFloat(vehicle.currentOdometer) || 0;
+        checkOdometerReading({
+          reading: endOdometer,
+          lastReading: current > 0 ? current : parseFloat(trip.startOdometer),
+          label: 'End odometer',
+        }).forEach((w) => warnings.add(w));
         await vehicle.update({
           currentOdometer: Math.max(current, endOdometer),
           status: 'available',
@@ -229,7 +263,7 @@ exports.completeTrip = async (req, res, next) => {
     });
 
     const data = await Trip.findByPk(result.id, { include: TRIP_INCLUDE });
-    res.json({ success: true, data });
+    res.json({ success: true, data, warnings: [...warnings] });
   } catch (e) { next(e); }
 };
 
@@ -251,6 +285,7 @@ exports.deleteTrip = async (req, res, next) => {
       }
 
       await Expense.destroy({ where: { tripId: trip.id }, transaction: t });
+      await DamageLog.destroy({ where: { tripId: trip.id }, transaction: t });
       await trip.destroy({ transaction: t });
     });
     res.json({ success: true, message: 'Trip deleted' });
