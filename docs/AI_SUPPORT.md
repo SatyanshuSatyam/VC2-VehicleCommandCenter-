@@ -12,7 +12,8 @@ The VC2 Support Assistant is an in-app helper that explains how to navigate VC2 
 | `server/models/index.js` | Registers `SupportTicket` and its association with `User` |
 | `server/utils/supportKnowledge.js` | Curated VC2 knowledge base (navigation, modules, formulas, delete rules, error messages, roles, tickets) — contains no credentials, env values, DB rows or personal data |
 | `server/utils/aiSafety.js` | Input normalization, PII/secret redaction, jailbreak detection, off-topic/scope checks, output safety checks, page/error sanitizers |
-| `server/utils/supportAssistant.js` | Orchestrates guard → knowledge retrieval → optional LLM → safety check → local fallback |
+| `server/utils/localModel.js` | Local free Ollama subagent: two-stage relevance classifier + grounded answerer, plus a narrow explicit-VC2 safety net for tiny-model false negatives |
+| `server/utils/supportAssistant.js` | Orchestrates guard → local model subagent (or optional external provider) → knowledge retrieval → safety check → local fallback |
 | `server/controllers/supportController.js` | Assistant endpoint + support ticket CRUD/permissions + lightweight rate limits |
 | `server/routes/supportRoutes.js` | `/api/support` routes |
 | `server/server.js` | Mounts `/api/support` |
@@ -35,36 +36,44 @@ The VC2 Support Assistant is an in-app helper that explains how to navigate VC2 
 
 Every request is processed on the server (client-side checks are not trusted):
 
-1. **Sanitize & redact** — input is normalized, control characters removed, and length-limited. Before any retrieval or LLM call, emails, phone numbers, GST/PAN/ID numbers, card-like numbers, JWTs, bearer tokens, bcrypt hashes, API-key formats, URL query strings, connection-string credentials, password/secret assignments, long opaque tokens and configured secret values are redacted.
+1. **Sanitize & redact** — input is normalized, control characters removed, and length-limited. Before any retrieval or model call, emails, phone numbers, GST/PAN/ID numbers, card-like numbers, JWTs, bearer tokens, bcrypt hashes, API-key formats, URL query strings, connection-string credentials, password/secret assignments, long opaque tokens and configured secret values are redacted.
 2. **Jailbreak / manipulation guard** — detects and refuses attempts such as "ignore previous instructions", role/persona changes, developer/DAN modes, "pretend you are…", bypassing rules, prompt extraction/repetition/translation, system/developer message markers, base64 decode instructions, etc. History sent by the client is also checked for injection attempts.
 3. **Harmful request guard** — refuses hacking/phishing/malware/password-cracking requests.
-4. **Off-topic guard** — refuses creative writing, general coding help, translation, homework, weather, news, sports, movies, recipes, finance/crypto tips, politics, medical/legal advice, general knowledge and similar non-VC2 requests, even if a VC2 keyword is mentioned.
-5. **Strict VC2 scope allowlist** — a question is only accepted when it contains a VC2 domain signal (app/module/field/status/error terms), is a short follow-up to a VC2 conversation, or is a generic trouble report with a captured error/valid VC2 page. Everything else gets the scope refusal.
-6. **Curated retrieval** — the local knowledge base scores entries by keywords, exact error fragments and current page. Replies are plain text generated from the curated KB.
-7. **Optional external AI** — only used when `AI_API_KEY` is configured and a local KB match exists. The request contains ONLY:
+4. **Local model subagent (default when configured)** — every safe question is sent directly to a small local Ollama model; it is not rejected by a fixed keyword list first. Stage 1 is a strict few-shot relevance classifier that returns `{ "relevant": true|false }` and refuses general knowledge, coding, weather, creative writing, other products and other out-of-context requests. A deterministic post-classifier safeguard refuses clear off-topic intent (jokes, poems, weather, coding, general advice) even if the classifier returns relevant=true, and a narrow explicit-VC2 safety net rescues obvious VC2 questions only when the tiny model mislabels them. Stage 2 is a grounded answerer that answers relevant questions using the sanitized question, allowlisted page label, redacted error, recent user messages and curated KB excerpts. If the local model is unreachable or returns invalid/unsafe output, the deterministic fallback below is used.
+5. **Deterministic fallback guards (no local model / model failure)** — off-topic detection and the strict VC2 scope allowlist (domain signal, short follow-up to VC2 history, captured-error report or generic trouble on a valid VC2 page) decide whether to use the curated KB.
+6. **Curated retrieval** — the local knowledge base scores entries by keywords, exact error fragments and current page.
+7. **Optional external AI** — only used when the local model is not enabled and `AI_API_KEY` is configured. The request contains ONLY:
    - the sanitized/redacted user question,
    - an allowlisted VC2 page label/path,
    - the redacted visible error message (if any),
    - recent sanitized user messages (for follow-ups),
    - selected curated VC2 knowledge excerpts.
-   No database rows, user records, emails, tokens, env values or secrets are sent.
+   No database rows, user records, emails, tokens, env values or secrets are sent to any AI provider (local or external).
 8. **Output safety** — replies are length-limited, sanitized, and checked for configured secret values, token/hash/key patterns, and system-prompt/guard-marker leakage. Unsafe or failed AI responses fall back to the local KB answer or a safe message.
 9. **Escalation** — whenever the assistant cannot answer, refuses a request, or the user still needs help, the widget offers "Raise to support". The Support page also allows creating and tracking tickets directly.
 
 ## Environment variables (`server/.env`)
 
 ```env
-# Optional OpenAI-compatible provider. Leave AI_API_KEY empty for local KB-only mode.
+# Local free model subagent (recommended). Install Ollama and pull the model:
+#   ollama pull qwen2.5:3b
+AI_PROVIDER=ollama          # ollama | openai | auto | disabled
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=qwen2.5:3b
+OLLAMA_TIMEOUT_MS=90000
+
+# Optional external OpenAI-compatible provider. Only used when the local model
+# is not enabled (AI_PROVIDER=openai, or auto with no OLLAMA_MODEL set).
 AI_API_KEY=
 AI_BASE_URL=https://api.openai.com/v1
 AI_MODEL=gpt-4o-mini
 AI_TIMEOUT_MS=15000
 ```
 
-- `AI_API_KEY` is read server-side only. It is never returned to the browser, logged, or included in prompts.
-- If `AI_API_KEY` is empty, the assistant works fully offline against the curated VC2 knowledge base.
-- If the provider times out, errors or returns unsafe output, the assistant automatically falls back to the local KB answer.
-- Custom OpenAI-compatible providers must expose `POST {AI_BASE_URL}/chat/completions` with the standard chat messages format.
+- `AI_API_KEY` and Ollama settings are read server-side only. They are never returned to the browser, logged, or included in prompts.
+- `AI_PROVIDER=disabled` forces deterministic KB-only mode (useful for automated tests/offline). `ollama` uses the local model (`OLLAMA_MODEL`, defaulting to `qwen2.5:3b`). `auto` uses the local model when `OLLAMA_MODEL` is set, otherwise the external provider if `AI_API_KEY` is set, otherwise the deterministic KB.
+- If the local model or external provider times out, errors or returns unsafe output, the assistant automatically falls back to the local KB answer or deterministic guards.
+- Custom OpenAI-compatible providers must expose `POST {AI_BASE_URL}/chat/completions` with the standard chat messages format; the local Ollama model uses `POST {OLLAMA_BASE_URL}/api/chat`.
 
 ## Database
 
@@ -110,7 +119,7 @@ Response (`200`):
 }
 ```
 
-- `source`: `"local"` (built-in KB) or `"ai"` (external provider answered safely).
+- `source`: `"local"` (built-in KB/refusal) or `"ai"` (local Ollama model or external provider answered safely).
 - `blocked: true` when a jailbreak/unsafe request was refused.
 - `inScope: false` when refused as out of scope.
 - `canEscalate: true` when the UI should show the "Raise to support" action.

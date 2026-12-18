@@ -141,8 +141,9 @@ All routes except `/api/auth/login`, `/api/auth/register` and `/api/health` requ
 
 The floating Support Assistant (bottom-right on every page) helps users navigate VC2 and troubleshoot errors. It only answers VC2 questions, refuses off-topic/jailbreak/prompt-extraction requests, redacts PII/secrets before processing, and never sends database rows, user records or environment values to an external AI provider.
 
-- **Without `AI_API_KEY`:** uses the built-in deterministic VC2 knowledge base (`server/utils/supportKnowledge.js`).
-- **With `AI_API_KEY`:** optionally uses an OpenAI-compatible chat completions API server-side, sending only the sanitized question, allowlisted page label, redacted visible error, recent user messages and curated KB excerpts. Any provider failure or unsafe output falls back to the local knowledge base.
+- **Local model subagent (recommended, free):** set `AI_PROVIDER=ollama` and `OLLAMA_MODEL` (recommended: `qwen2.5:3b`) with [Ollama](https://ollama.com) running locally. Every safe question is sent to the local model, whose relevance classifier decides whether it is about VC2 and refuses anything outside VC2; a deterministic post-classifier check also blocks clear off-topic requests. A second grounded stage answers relevant questions using curated KB excerpts. Only sanitized text is sent; no database rows, user records, tokens, secrets or environment values are shared. See `server/.env.example`.
+- **Built-in deterministic fallback:** if the local model is disabled/unavailable or returns invalid/unsafe output, the assistant uses `server/utils/supportKnowledge.js` and deterministic scope guards.
+- **Optional external provider:** when the local model is not configured, `AI_API_KEY` can enable an OpenAI-compatible chat completions API server-side with the same sanitized payload.
 - **Escalation:** when the assistant cannot help (or the user still needs help), users can raise a query to support as a ticket; the Support page (`/support`) tracks tickets, and admins can view all tickets and update status, priority and resolution notes.
 
 See [`docs/AI_SUPPORT.md`](docs/AI_SUPPORT.md) for architecture, environment variables, API details and manual verification steps.
@@ -159,4 +160,4 @@ Use `docs/QA_TEST_CHECKLIST.md` for manual end-to-end checks. There is no automa
 - Receipts are stored in `server/uploads/` and served at `/uploads/...`.
 - `server/config/database.js` uses `sequelize.sync()` in development (creates missing tables, does not alter existing ones). Re-run `npm run seed` after model changes.
 - For production, add migrations and set `NODE_ENV=production`, a strong `JWT_SECRET`, and a locked-down `CLIENT_ORIGIN`.
-- AI provider settings are optional and live in `server/.env` (`AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, `AI_TIMEOUT_MS`). Never commit real keys or share them in support tickets.
+- AI provider settings are optional and live in `server/.env` (local Ollama: `AI_PROVIDER`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT_MS`; optional external: `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, `AI_TIMEOUT_MS`). Never commit real keys or share them in support tickets.

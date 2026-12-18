@@ -569,6 +569,8 @@ const KNOWLEDGE_BASE = [
       'lower reading', 'reading is lower', 'lower than last', 'odometer jump',
       'unusually far', 'unusual jump', 'odometer decreased', 'odometer typo',
       'wrong odometer', 'odometer confirmation', 'jump threshold', 'odometer reading',
+      'odometer entry', 'smaller than the last', 'odometer went backwards',
+      'reading went down', 'why does vc2 warn',
     ],
     errorPatterns: ['lower than the last recorded odometer', 'jumps unusually far'],
     answer:
@@ -612,6 +614,7 @@ const KNOWLEDGE_BASE = [
       'outstanding', 'outstanding amount', 'receivable', 'record payment',
       'payment summary', 'partial payment', 'invoice number', 'client ledger',
       'record amount', 'payment entry', 'received amount',
+      'owes me', 'still owes', 'client owes', 'amount owed', 'how much a client owes',
     ],
     errorPatterns: [
       'amount received cannot be more than amount billed',
@@ -711,15 +714,18 @@ const KNOWLEDGE_BASE = [
   },
   {
     id: 'missing-features',
-    title: 'Features VC2 does not include (password reset, automated notifications, mobile app)',
+    title: 'Features VC2 does not include (password reset, dark mode, PDF/print reports, mobile app)',
     category: 'other',
     pages: ['/'],
     keywords: [
-      'csv', 'import', 'import data', 'backup', 'print', 'pdf report', 'forgot password',
+      'csv', 'import', 'import data', 'backup', 'print', 'print report', 'print reports',
+      'printable report', 'pdf report', 'pdf export', 'export pdf', 'export to pdf',
+      'save as pdf', 'forgot password',
       'reset password', 'reset my password', 'forgot my password', 'change password',
       'change my password', 'password reset', 'notification', 'notifications',
       'email alert', 'send email', 'email client', 'send invoice', 'sms',
-      'mobile app', 'android', 'ios', 'offline', 'dark mode', 'invoice pdf',
+      'mobile app', 'android', 'ios', 'offline', 'dark mode', 'dark theme',
+      'darkmode', 'invoice pdf',
       'online payment', 'payment gateway', 'razorpay', 'stripe', 'integration',
       'api access', 'two factor', '2fa', 'automatic whatsapp',
     ],

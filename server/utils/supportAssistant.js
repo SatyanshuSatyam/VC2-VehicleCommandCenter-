@@ -2,13 +2,15 @@
  * VC2 support assistant orchestration.
  *
  * Pipeline:
- *   sanitize/redact -> jailbreak & scope guard -> local KB retrieval
- *   -> optional OpenAI-compatible LLM for every in-scope question (the
- *      sanitized userQuestion is always sent, even with no KB match)
- *   -> output safety check -> local fallback.
+ *   sanitize/redact -> jailbreak/harmful guards -> local model subagent
+ *   (local relevance classifier decides scope for every safe question,
+ *    then the local answerer answers relevant VC2 questions)
+ *   -> output safety check -> deterministic KB/scope fallback.
  *
- * No database rows, user records, environment values, tokens or secrets are
- * ever sent to an external AI provider.
+ * If the local model is not configured/unavailable, the assistant uses the
+ * deterministic KB + scope guard and optionally an external OpenAI-compatible
+ * provider. No database rows, user records, environment values, tokens or
+ * secrets are ever sent to any AI provider.
  */
 
 const {
@@ -40,6 +42,8 @@ const {
   isFollowUp,
   containsUnsafeOutput,
 } = require('./aiSafety');
+
+const { callLocalModel, isLocalModelEnabled } = require('./localModel');
 
 const SCOPE_REFUSAL =
   'I can only help with VC2 (Vehicle Command Center) — navigating the app, vehicles, drivers, clients, bookings, trips, expenses, EMI payments, document expiry alerts, odometer warnings, damage log, payment tracker, WhatsApp sharing, service reminders, Excel export, the driver screen, analytics, login/session issues, and fixing errors in VC2. I can\'t help with requests outside VC2.\n' +
@@ -300,7 +304,58 @@ async function askSupportAssistant({ message, pagePath, visibleError, history } 
     });
   }
 
-  // 5. Clear off-topic / creative / coding / general-knowledge intent
+  // 5. Local model subagent: every safe question goes to the local model, which
+  //    decides relevance itself. There is intentionally no keyword-list scope
+  //    gate here, so VC2 questions outside the KB still reach the model.
+  const localModelEnabled = isLocalModelEnabled();
+  let matches = null;
+  let top = null;
+  let hasKbMatch = false;
+  let entriesForLlm = [];
+
+  if (localModelEnabled) {
+    matches = scoreKnowledge(rawMessage, { errorText: cleanError, pagePath: safePage });
+    top = matches[0];
+    hasKbMatch = Boolean(top && top.score >= MIN_MATCH_SCORE);
+    entriesForLlm = hasKbMatch ? matches.slice(0, 4).map((item) => item.entry) : [];
+
+    const local = await callLocalModel({
+      question: cleanMessage,
+      pagePath: safePage,
+      pageLabel,
+      errorText: cleanError,
+      history: safeHistory,
+      entries: entriesForLlm,
+    });
+
+    if (local) {
+      if (!local.relevant) {
+        return makeResult({
+          reply: SCOPE_REFUSAL,
+          inScope: false,
+          blocked: false,
+          canEscalate: true,
+          suggestedCategory: category,
+        });
+      }
+      const cleaned = sanitizeAssistantReply(local.answer);
+      if (cleaned && !containsUnsafeOutput(cleaned)) {
+        return makeResult({
+          reply: cleaned,
+          inScope: true,
+          blocked: false,
+          canEscalate: true,
+          source: 'ai',
+          suggestedCategory: category,
+        });
+      }
+    }
+    // Local model unavailable, timed out, or returned invalid/unsafe output:
+    // continue to the deterministic fallback below.
+  }
+
+  // 6. Clear off-topic / creative / coding / general-knowledge intent
+  //    (deterministic fallback when no local model is configured or available).
   if (containsOffTopicIntent(rawMessage)) {
     return makeResult({
       reply: SCOPE_REFUSAL,
@@ -311,9 +366,9 @@ async function askSupportAssistant({ message, pagePath, visibleError, history } 
     });
   }
 
-  // 6. Scope guard: allow only VC2 domain signals, captured-error follow-ups,
-  //    short follow-ups with VC2 history, bare help requests, or generic trouble
-  //    reports on a valid VC2 page.
+  // 7. Scope guard (deterministic fallback): allow only VC2 domain signals,
+  //    captured-error follow-ups, short follow-ups with VC2 history, bare help
+  //    requests, or generic trouble reports on a valid VC2 page.
   const historyHasDomain = safeHistory.length > 0 && hasVc2DomainSignal(historyText);
   const followUpWithHistory = historyHasDomain && isFollowUp(rawMessage);
   const bareHelp = isBareHelpRequest(rawMessage);
@@ -348,41 +403,46 @@ async function askSupportAssistant({ message, pagePath, visibleError, history } 
     });
   }
 
-  // 7. Knowledge retrieval (use history only for follow-up questions).
+  // 8. Knowledge retrieval (use history only for follow-up questions).
   //    Retrieval is only for grounding/context: the user's question itself is
-  //    always sent to the LLM for in-scope questions, even with no KB match.
-  const retrievalQuery = followUpWithHistory && !hasVc2DomainSignal(rawMessage)
-    ? `${rawMessage} ${historyText}`
-    : rawMessage;
-  const matches = scoreKnowledge(retrievalQuery, { errorText: cleanError, pagePath: safePage });
-  const top = matches[0];
-  const hasKbMatch = Boolean(top && top.score >= MIN_MATCH_SCORE);
-  const entriesForLlm = hasKbMatch ? matches.slice(0, 4).map((item) => item.entry) : [];
-
-  // 8. Optional LLM (only if configured) for every in-scope question. Never
-  //    send anything beyond the sanitized question, allowlisted page label,
-  //    redacted error, recent user messages and curated KB excerpts.
-  const llmReply = await callLlm({
-    question: cleanMessage,
-    pagePath: safePage,
-    pageLabel,
-    errorText: cleanError,
-    history: safeHistory,
-    entries: entriesForLlm,
-  });
-
-  if (llmReply) {
-    return makeResult({
-      reply: llmReply,
-      inScope: true,
-      blocked: false,
-      canEscalate: true,
-      source: 'ai',
-      suggestedCategory: category,
-    });
+  //    always sent to the model, even with no KB match.
+  if (!matches) {
+    const retrievalQuery = followUpWithHistory && !hasVc2DomainSignal(rawMessage)
+      ? `${rawMessage} ${historyText}`
+      : rawMessage;
+    matches = scoreKnowledge(retrievalQuery, { errorText: cleanError, pagePath: safePage });
+    top = matches[0];
+    hasKbMatch = Boolean(top && top.score >= MIN_MATCH_SCORE);
+    entriesForLlm = hasKbMatch ? matches.slice(0, 4).map((item) => item.entry) : [];
   }
 
-  // 9. Local deterministic fallback (LLM not configured, failed or unsafe)
+  // 9. Optional external OpenAI-compatible provider (only when the local
+  //    model is not configured). Never send anything beyond the sanitized
+  //    question, allowlisted page label, redacted error, recent user messages
+  //    and curated KB excerpts.
+  if (!localModelEnabled) {
+    const llmReply = await callLlm({
+      question: cleanMessage,
+      pagePath: safePage,
+      pageLabel,
+      errorText: cleanError,
+      history: safeHistory,
+      entries: entriesForLlm,
+    });
+
+    if (llmReply) {
+      return makeResult({
+        reply: llmReply,
+        inScope: true,
+        blocked: false,
+        canEscalate: true,
+        source: 'ai',
+        suggestedCategory: category,
+      });
+    }
+  }
+
+  // 10. Local deterministic fallback (model not configured, failed or unsafe)
   if (!hasKbMatch) {
     // If a known error was captured but the question is too vague, still ask for detail.
     if (!hasVc2DomainSignal(rawMessage) && hasGenericTroubleSignal(rawMessage)) {
