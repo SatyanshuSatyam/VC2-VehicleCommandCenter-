@@ -1,5 +1,13 @@
 # VC2 — Vehicle Command Center
 
+## Live demo
+
+- **App:** https://vc2-web.onrender.com
+- **API health:** https://vc2-api.onrender.com/api/health
+- **Demo logins:** admin `admin@vc2fleet.com` / `Admin@123` · operator `operator@vc2fleet.com` / `Operator@123`
+
+Hosted on free Render (static site + web service) with Neon PostgreSQL; the API is kept awake by the `.github/workflows/keep-alive.yml` ping every 5 minutes. The hosted showcase runs the support assistant with `AI_PROVIDER=disabled` (deterministic VC2 knowledge base); local development can use the free Ollama model (`qwen2.5:3b`) described below.
+
 A fleet-operations and vehicle-rental management application for a small Indian fleet. It replaces the Excel **driver logbook** with a web app that tracks vehicles, drivers, clients, bookings, trips, fuel/maintenance expenses, loan EMIs, and per-vehicle profitability.
 
 The seed data models a 7-car Toyota fleet in Gujarat (Innova Crysta, HyCross, Fortuner, Rumion, Hyryder).

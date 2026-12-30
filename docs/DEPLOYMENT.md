@@ -2,8 +2,8 @@
 
 This guide deploys VC2 as a free portfolio showcase with all features working:
 
-- **Frontend (React/Vite)** → Cloudflare Pages (free, always-on CDN, no cold start)
-- **API (Node/Express)** → Render Free Web Service (sleeps after 15 min idle; kept awake with a free uptime pinger)
+- **Frontend (React/Vite)** → Render Static Site (free, always-on CDN, no cold start) or Cloudflare Pages
+- **API (Node/Express)** → Render Free Web Service (sleeps after 15 min idle; kept awake with a free uptime pinger / the included GitHub Actions workflow)
 - **Database** → Neon Free PostgreSQL (SSL, doesn't expire; wakes in ~1 s after idle)
 - **Support Assistant AI** → free OpenAI-compatible provider key (Groq or Gemini), or deterministic KB fallback
 - **Uploads** → optional S3-compatible bucket (Cloudflare R2 / Backblaze B2 / S3) for persistence across restarts; otherwise local ephemeral disk
@@ -100,8 +100,8 @@ The local Ollama model (`qwen2.5:3b`) needs ~2–4 GB RAM and cannot run on Rend
 
 Render Free spins a web service down after 15 minutes without traffic; the next request waits ~30–60 s for a cold start. Render's 750 free instance-hours/month is enough for a full month (744 h), so keep it awake with a free monitor:
 
-1. Create a free account at [UptimeRobot](https://uptimerobot.com) or [cron-job.org](https://cron-job.org).
-2. Add an HTTP(S) monitor/ping for `https://<service-name>.onrender.com/api/health` every **5 minutes**.
+1. **Included GitHub Actions workflow:** `.github/workflows/keep-alive.yml` pings `https://vc2-api.onrender.com/api/health` and `/api/health/ready` every 5 minutes. It runs automatically on the public repo; no extra account needed. You can also trigger it manually from the Actions tab.
+2. **Or an external monitor:** create a free account at [UptimeRobot](https://uptimerobot.com) or [cron-job.org](https://cron-job.org) and add an HTTP(S) monitor for `https://<service-name>.onrender.com/api/health` every **5 minutes**.
 3. Optional readiness check: `/api/health/ready` also pings PostgreSQL.
 
 This is a free-tier workaround, not an SLA; if Render restarts the instance there can still be a brief cold start. Persistent local disk files on Render Free are ephemeral and are lost on redeploy/restart.
@@ -118,7 +118,23 @@ Receipts and damage photos work out of the box on ephemeral local disk. To keep 
    - `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` = token credentials
 3. The API stores files under the same `/uploads/<filename>` URLs and streams them back, so no frontend or DB changes are needed.
 
-## 4. Deploy the frontend on Cloudflare Pages
+## 4. Deploy the frontend
+
+### Option A — Render Static Site (used by the current showcase deployment)
+
+1. Render → **New → Static Site** → connect this repository (`main` branch).
+2. Settings:
+   - Build Command: `npm install && npm run build`
+   - Publish Directory: `dist`
+   - Environment variables:
+     - `VITE_API_URL` = `https://vc2-api.onrender.com/api`
+     - `VITE_APP_NAME` = `VC2 Vehicle Command Center`
+     - `NODE_VERSION` = `22`
+3. Add a rewrite rule so SPA routes work on refresh: `/*` → `/index.html` (Rewrite).
+4. Deploy. The frontend will be at `https://vc2-web.onrender.com`.
+5. Set the API's `CLIENT_ORIGIN` to `https://vc2-web.onrender.com` (comma-separated list allowed).
+
+### Option B — Cloudflare Pages
 
 1. Cloudflare Dashboard → **Workers & Pages → Create → Pages → Connect to Git**.
 2. Select this repository and configure:
@@ -130,7 +146,8 @@ Receipts and damage photos work out of the box on ephemeral local disk. To keep 
 3. Deploy. SPA routing fallback is included via `public/_redirects`.
 4. Copy the Pages URL (e.g. `https://vc2-web.pages.dev`).
 5. In Render, set `CLIENT_ORIGIN` to that exact URL (no trailing slash) and let the API redeploy.
-6. Visit the Pages URL, log in with the demo credentials, and verify vehicles, trips, expenses (receipt upload), damage photos, support assistant and support tickets.
+
+Visit the frontend URL, log in with the demo credentials, and verify vehicles, trips, expenses (receipt upload), damage photos, support assistant and support tickets.
 
 > If you later attach a custom domain, add it to `CLIENT_ORIGIN` (comma-separated) and redeploy the API.
 
