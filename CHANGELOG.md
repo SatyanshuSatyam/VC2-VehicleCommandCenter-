@@ -57,11 +57,28 @@ Do **not** put real secrets, API tokens, database passwords or `.env` contents i
 | `d6e61fd` | 2026-12-30 | Merge branch `feature/ai-support` | Brought AI support work into `main` |
 | `307a546` | 2026-12-31 | Add live demo links and keep-alive workflow | Live links, keep-alive GitHub Action |
 | `b8fad57` | 2026-12-31 | Add normal-user login and separate admin login | Task 2 — role model + separate login tabs |
-| _(this commit)_ | 2026-12-31 | Add changelog and project handbook | Task 1 — long-lived reference documents |
+| `e25a0c5` | 2026-12-31 | Add changelog and project handbook | Task 1 — long-lived reference documents |
+| _(next commit)_ | 2026-12-31 | Add interview preparation guide | `InterviewPrep.md` |
 
 ---
 
 ## Detailed change history
+
+### 2026-12-31 — Interview preparation guide
+
+**Commit:** docs commit adding `InterviewPrep.md`.
+
+**What changed**
+- Added `InterviewPrep.md` in the repository root: interview-ready project explanation, 30-second/2-minute pitches, purpose, feature list, tech-stack reasoning, architecture, database/relations, business formulas, challenges in STAR format, live demo script, 117 interview questions with answers, honest limitations, cheat sheet and pre-interview checklist.
+- Updated `PROJECT_HANDBOOK.md` file map and this changelog.
+
+**Why**
+- So the project can be explained clearly in interviews and discussed confidently, including trade-offs and known limitations.
+
+**Secrets policy**
+- Contains only public showcase demo credentials; no API keys, DB passwords or `.env` contents.
+
+---
 
 ### 2026-12-31 — Task 1: long-lived reference documents
 

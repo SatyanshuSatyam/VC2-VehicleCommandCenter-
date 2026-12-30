@@ -570,6 +570,7 @@ During the original deployment setup, credentials were pasted into the chat. The
 | Deployment blueprint/guide | `render.yaml`, `docs/DEPLOYMENT.md`, `public/_redirects` |
 | Keep-alive workflow | `.github/workflows/keep-alive.yml` |
 | Full history | `CHANGELOG.md` |
+| Interview explanation & Q&A | `InterviewPrep.md` |
 | Architecture/API/schema details | `docs/PROJECT_DETAILS.md` (snapshot from commit `268faca`, partly updated later) |
 | AI support design/checklist | `docs/AI_SUPPORT.md` |
 | Manual QA checklist (older) | `docs/QA_TEST_CHECKLIST.md` |
