@@ -224,10 +224,10 @@ npm run dev                 # http://localhost:3000
 
 ### Demo login credentials
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@vc2fleet.com` | `Admin@123` |
-| Operator | `operator@vc2fleet.com` | `Operator@123` |
+| Role | Login tab | Email | Password |
+|---|---|---|---|
+| Normal user | User Login | `user@vc2fleet.com` | `User@123` |
+| Admin | Admin Login | `admin@vc2fleet.com` | `Admin@123` |
 
 ### Live local instance used for verification
 
@@ -252,7 +252,7 @@ All tables use Sequelize with `timestamps: true` (`createdAt`, `updatedAt`) and 
 | `username` | STRING | required, unique, lowercased by setter |
 | `email` | STRING | required, unique, `isEmail` validation, lowercased |
 | `password` | STRING | required, length 6–100, bcrypt hash |
-| `role` | ENUM(`admin`,`operator`) | default `operator` |
+| `role` | ENUM(`admin`,`user`) | default `user` |
 
 - Default scope excludes `password`.
 - Scope `withPassword` returns all attributes.
@@ -623,9 +623,9 @@ There are **46 router endpoints + 1 health endpoint = 47**.
 
 | Method | Path | Auth | Request | Behavior / responses |
 |---|---|---|---|---|
-| POST | `/register` | Public | `username`, `email`, `password` | Duplicate email → 400; creates user with default role `operator`, returns `201 { success, token, user }` |
-| POST | `/login` | Public | `email`, `password` | Invalid → 401 `Invalid credentials`; returns `{ success, token, user }` (includes hash — see warning) |
-| GET | `/me` | Bearer | — | Returns `{ success, user: req.user }` |
+| POST | `/register` | Public | `username`, `email`, `password` | Duplicate email → 400; creates user with default role `user`, returns `201 { success, token, user }` |
+| POST | `/login` | Public | `email`, `password`, optional `portal` (`user` or `admin`) | Invalid → 401 `Invalid credentials`; wrong portal for role → 403; returns `{ success, token, user }` (password hash stripped) |
+| GET | `/me` | Bearer | — | Returns `{ success, user }` (password hash stripped) |
 
 ### 9.2 Vehicles — `/api/vehicles`
 
@@ -908,7 +908,7 @@ Notable service detail: `expenseService` checks if any value is a `File`; if so 
 | Username | Email | Password | Role |
 |---|---|---|---|
 | `admin` | `admin@vc2fleet.com` | `Admin@123` | `admin` |
-| `operator` | `operator@vc2fleet.com` | `Operator@123` | `operator` |
+| `user` | `user@vc2fleet.com` | `User@123` | `user` |
 
 ### 11.2 Vehicles (7)
 
@@ -1104,8 +1104,8 @@ Highlights from the commit and verified behavior:
 
 ## 15. Known limitations, risks and notes
 
-1. **Password hash leak in auth API:** confirmed login response includes the `password` bcrypt hash. Strip it before returning.
-2. **Authorization gaps:** `adminOnly` is defined but unused; all authenticated users can perform every operation. `POST /api/auth/register` is public and allows anyone to create an `operator` account.
+1. **Password hash leak in auth API (fixed):** login/register/me responses strip `password` via `publicUser()`.
+2. **Authorization:** `adminOnly` protects the all-tickets list and ticket update endpoints; normal `user` accounts receive 403 there. `POST /api/auth/register` is public and creates normal `user` accounts (never `admin`).
 3. **No automated test suite in repo:** verification scripts are temp-only; `docs/QA_TEST_CHECKLIST.md` is a manual checklist.
 4. **Outdated QA checklist:** still references old concepts such as booking `pending`/`confirmed` statuses, driver/fare fields on bookings, a vehicle status donut chart, and monthly filters that don't match the current app.
 5. **No migrations:** `server/migrations/` is empty. Dev uses `sequelize.sync()` (creates missing tables, does not alter existing columns); `npm run seed` force-drops/recreates all tables. Production should use migrations and `NODE_ENV=production`.

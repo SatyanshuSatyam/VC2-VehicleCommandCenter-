@@ -41,10 +41,12 @@ npm run seed
 
 `npm run seed` uses `sequelize.sync({ force: true })` and resets the schema, so do not run it while you have data you want to keep.
 
-Demo logins created by the seed:
+Demo logins created by the seed (two separate tabs on the Login page):
 
-- Admin: `admin@vc2fleet.com` / `Admin@123`
-- Operator: `operator@vc2fleet.com` / `Operator@123`
+- User Login (normal user): `user@vc2fleet.com` / `User@123`
+- Admin Login (admin permissions): `admin@vc2fleet.com` / `Admin@123`
+
+Existing databases created with the older `operator` role are patched automatically on API start (`DB_SYNC_ON_START=true` / development): the `user` enum value is added, the column default becomes `user`, and any `operator` row becomes `user`.
 
 ## 3. Deploy the API on Render
 

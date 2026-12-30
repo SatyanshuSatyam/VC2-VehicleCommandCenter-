@@ -6,8 +6,8 @@
 
 // ── USERS ──────────────────────────────────────────────────────────────────────
 exports.users = [
-  { username: 'admin',    email: 'admin@vc2fleet.com',    password: 'Admin@123',   role: 'admin'    },
-  { username: 'operator', email: 'operator@vc2fleet.com', password: 'Operator@123',role: 'operator' },
+  { username: 'admin', email: 'admin@vc2fleet.com', password: 'Admin@123', role: 'admin' },
+  { username: 'user',  email: 'user@vc2fleet.com',  password: 'User@123',  role: 'user'  },
 ];
 
 // ── VEHICLES (7 cars from Excel) ──────────────────────────────────────────────

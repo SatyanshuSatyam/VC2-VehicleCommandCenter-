@@ -199,8 +199,8 @@ Returns the updated ticket with safe user info. Invalid values return `400`; mis
    - Message containing an email/phone/JWT/password assignment → reply does not echo those values; with a mock LLM inspect the outbound payload to confirm redaction and that no DB/user/env data is included.
    - With `AI_API_KEY` set to an invalid key / unreachable URL → local fallback still answers.
 5. Tickets:
-   - Operator creates ticket → `201`, ticket number `SUP...`; appears in `/tickets/mine`.
-   - Operator `GET /tickets` and `PATCH /tickets/:id` → `403`.
+   - Normal user creates ticket → `201`, ticket number `SUP...`; appears in `/tickets/mine`.
+   - Normal user `GET /tickets` and `PATCH /tickets/:id` → `403`.
    - Admin `GET /tickets` includes user info; `PATCH /tickets/:id` updates status/priority/resolution notes.
    - Ticket with `password=...` in message is stored redacted.
 6. UI: login, open Support Assistant on Dashboard, send quick prompt, trigger error capture (e.g. failed delete) and confirm banner, raise to support, view ticket on Support page; admin update ticket status/notes.

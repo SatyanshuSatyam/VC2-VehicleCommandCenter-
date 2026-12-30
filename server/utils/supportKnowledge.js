@@ -500,21 +500,22 @@ const KNOWLEDGE_BASE = [
   },
   {
     id: 'roles-permissions',
-    title: 'Admin vs operator roles and permissions',
+    title: 'Admin vs normal user roles and permissions',
     category: 'login',
     pages: ['/', '/support'],
     keywords: [
-      'role', 'roles', 'admin', 'administrator', 'operator', 'permission', 'permissions',
+      'role', 'roles', 'admin', 'administrator', 'operator', 'user', 'normal user',
+      'user login', 'admin login', 'user account', 'permission', 'permissions',
       'access', 'who can', 'admin access', 'make me admin', 'change role', 'my role',
       'admin only', 'admin access required', '403', 'forbidden', 'not allowed',
-      'user account', 'accounts', 'register account',
+      'accounts', 'register account',
     ],
     errorPatterns: ['admin access required', 'forbidden', '403', 'not authorised', 'not authorized'],
     answer:
-      'VC2 accounts have two roles:\n' +
-      '• Operator — can use the fleet modules (vehicles, drivers, clients, bookings, trips, expenses, EMI), analytics, the Support Assistant and their own support tickets.\n' +
-      '• Admin — everything an operator can do, plus the Support page shows all users\' tickets and admins can update ticket status, priority and resolution notes.\n' +
-      'Your role is shown as a chip in the top-right navbar. You cannot change roles from inside the app; ask an administrator to adjust your account. "Admin access required" (403) means the action is restricted to admin accounts — ask an admin to perform it. New self-registered accounts default to operator. Never share your account credentials with anyone.',
+      'VC2 has two account roles and two login tabs on the Login page:\n' +
+      '• User Login (normal user) — can use the fleet modules (vehicles, drivers, clients, bookings, trips, expenses, EMI), analytics, the Support Assistant and their own support tickets. A normal user account cannot sign in through the Admin Login tab.\n' +
+      '• Admin Login — everything a normal user can do, plus the Support page shows all users\' tickets and admins can update ticket status, priority and resolution notes. Admin accounts must sign in through the Admin Login tab.\n' +
+      'Your role is shown as a chip in the top-right navbar. You cannot change roles from inside the app; ask an administrator to adjust your account. "Admin access required" (403) means the action is restricted to admin accounts — ask an admin to perform it. New self-registered accounts default to the normal user role. Never share your account credentials with anyone.',
   },
   {
     id: 'support-tickets',
@@ -688,7 +689,7 @@ const KNOWLEDGE_BASE = [
       'Downloading trips and expenses as Excel (.xlsx):\n' +
       '1. Trips / Logbook: click EXPORT EXCEL to download all trips as vc2-trips-<date>.xlsx. The file includes trip/booking numbers, vehicle, client, driver, journey, start/end, odometer readings, distance, duration, overtime, earnings, driver cost, status and notes. The API endpoint also accepts optional vehicleId, clientId, status, from and to filters.\n' +
       '2. Expenses: click EXPORT EXCEL to download the expenses list as vc2-expenses-<date>.xlsx. The current vehicle, category and month/date filters are applied, and the file includes date, vehicle, trip number, category, amount, fuel litres, fuel price, vendor, invoice number and description.\n' +
-      '3. The download is a real .xlsx workbook that opens in Excel, LibreOffice Calc or Google Sheets. Both admin and operator accounts can export.\n' +
+      '3. The download is a real .xlsx workbook that opens in Excel, LibreOffice Calc or Google Sheets. Both normal user and admin accounts can export.\n' +
       '4. If nothing downloads, check that pop-ups/downloads are allowed and that you are signed in. The direct endpoints are GET /api/exports/trips.xlsx and GET /api/exports/expenses.xlsx.\n' +
       'This export covers Trips and Expenses only — bookings cannot be exported, and CSV/PDF reports, imports and a full database backup are not included.',
   },

@@ -169,8 +169,8 @@ async function run() {
   console.log('  Trips     :', tripCount);
   console.log('  Est. Income:', '₹' + totalIncome.toLocaleString('en-IN'));
   console.log('\n  Login credentials:');
-  console.log('  Admin    → admin@vc2fleet.com  / Admin@123');
-  console.log('  Operator → operator@vc2fleet.com / Operator@123');
+  console.log('  Admin → admin@vc2fleet.com / Admin@123');
+  console.log('  User  → user@vc2fleet.com  / User@123');
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
 
   await sequelize.close();

@@ -15,7 +15,7 @@ const User = sequelize.define('User', {
     set(v) { this.setDataValue('email', v.toLowerCase()); },
   },
   password: { type: DataTypes.STRING, allowNull: false, validate: { len: [6, 100] } },
-  role:     { type: DataTypes.ENUM('admin', 'operator'), defaultValue: 'operator' },
+  role:     { type: DataTypes.ENUM('admin', 'user'), defaultValue: 'user' },
 }, {
   tableName: 'users',
   timestamps: true,

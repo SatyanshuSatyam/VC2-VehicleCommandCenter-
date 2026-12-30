@@ -13,6 +13,10 @@ const PATCH_STATEMENTS = [
   'ALTER TABLE "vehicles" ADD COLUMN IF NOT EXISTS "pucExpiry" DATE',
   'ALTER TABLE "vehicles" ADD COLUMN IF NOT EXISTS "fitnessExpiry" DATE',
   'ALTER TABLE "vehicles" ADD COLUMN IF NOT EXISTS "permitExpiry" DATE',
+  // Role model: normal users use role "user"; admin stays "admin".
+  'ALTER TYPE "enum_users_role" ADD VALUE IF NOT EXISTS \'user\'',
+  'ALTER TABLE "users" ALTER COLUMN "role" SET DEFAULT \'user\'',
+  'UPDATE "users" SET "role" = \'user\' WHERE "role" = \'operator\'',
 ];
 
 async function applySchemaPatches() {

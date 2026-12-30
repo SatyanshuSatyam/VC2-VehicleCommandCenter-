@@ -4,7 +4,7 @@
 
 - **App:** https://vc2-web.onrender.com
 - **API health:** https://vc2-api.onrender.com/api/health
-- **Demo logins:** admin `admin@vc2fleet.com` / `Admin@123` · operator `operator@vc2fleet.com` / `Operator@123`
+- **Demo logins (separate User Login and Admin Login tabs):** user `user@vc2fleet.com` / `User@123` · admin `admin@vc2fleet.com` / `Admin@123`
 
 Hosted on free Render (static site + web service) with Neon PostgreSQL; the API is kept awake by the `.github/workflows/keep-alive.yml` ping every 5 minutes. The hosted showcase runs the support assistant with `AI_PROVIDER=disabled` (deterministic VC2 knowledge base); local development can use the free Ollama model (`qwen2.5:3b`) described below.
 
@@ -14,7 +14,7 @@ The seed data models a 7-car Toyota fleet in Gujarat (Innova Crysta, HyCross, Fo
 
 ## Features
 
-- JWT login with admin/operator roles
+- JWT login with separate User Login and Admin Login tabs (`user` and `admin` roles)
 - Vehicles with EMI loan details and auto-generated installment schedules
 - Drivers with licence-expiry warnings, standard/overtime rates
 - Clients with vendor type and GST
@@ -99,10 +99,12 @@ npm run dev                 # http://localhost:3000
 
 ### 4. Login
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@vc2fleet.com | Admin@123 |
-| Operator | operator@vc2fleet.com | Operator@123 |
+| Role | Login tab | Email | Password |
+|---|---|---|---|
+| Normal user | User Login | user@vc2fleet.com | User@123 |
+| Admin | Admin Login | admin@vc2fleet.com | Admin@123 |
+
+Use the **User Login** tab for normal fleet operations and the **Admin Login** tab for admin-level permissions (for example, viewing and updating all support tickets). Each tab only accepts its matching role.
 
 ## Scripts
 
