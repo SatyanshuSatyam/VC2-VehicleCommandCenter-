@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Box, TextField, Button, Stack, MenuItem, Alert, FormControlLabel, Checkbox } from '@mui/material';
+import { Box, TextField, Button, Stack, MenuItem, Alert, FormControlLabel, Checkbox, Typography } from '@mui/material';
+import { getOdometerWarnings } from '../../utils/odometer';
+
+const toDateValue = (value) => (value ? String(value).slice(0, 10) : '');
 
 const VehicleForm = ({ initialData = null, onSubmit, onCancel }) => {
   const [form, setForm] = useState(initialData ? {
@@ -13,6 +16,10 @@ const VehicleForm = ({ initialData = null, onSubmit, onCancel }) => {
     purchasePrice: initialData.purchasePrice || '',
     currentOdometer: initialData.currentOdometer || 0,
     status: initialData.status || 'available',
+    insuranceExpiry: toDateValue(initialData.insuranceExpiry),
+    pucExpiry: toDateValue(initialData.pucExpiry),
+    fitnessExpiry: toDateValue(initialData.fitnessExpiry),
+    permitExpiry: toDateValue(initialData.permitExpiry),
     hasEmi: !!initialData.hasEmi,
     emiLoanAmount: initialData.emiLoanAmount || '',
     emiInterestRate: initialData.emiInterestRate || '',
@@ -20,7 +27,7 @@ const VehicleForm = ({ initialData = null, onSubmit, onCancel }) => {
     emiStartDate: initialData.emiStartDate || '',
     notes: initialData.notes || '',
   } : {
-    registrationNumber: '', model: '', year: new Date().getFullYear(), color:'', seatingCapacity:7, fuelType:'diesel', purchaseDate:new Date().toISOString().split('T')[0], purchasePrice:'', currentOdometer:0, status:'available', hasEmi:false, emiLoanAmount:'', emiInterestRate:'', emiTenureMonths:'', emiStartDate:'', notes:'',
+    registrationNumber: '', model: '', year: new Date().getFullYear(), color:'', seatingCapacity:7, fuelType:'diesel', purchaseDate:new Date().toISOString().split('T')[0], purchasePrice:'', currentOdometer:0, status:'available', insuranceExpiry:'', pucExpiry:'', fitnessExpiry:'', permitExpiry:'', hasEmi:false, emiLoanAmount:'', emiInterestRate:'', emiTenureMonths:'', emiStartDate:'', notes:'',
   });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -56,13 +63,24 @@ const VehicleForm = ({ initialData = null, onSubmit, onCancel }) => {
     }
     setSubmitting(true);
     try {
-      await onSubmit(form);
+      await onSubmit({
+        ...form,
+        insuranceExpiry: form.insuranceExpiry || null,
+        pucExpiry: form.pucExpiry || null,
+        fitnessExpiry: form.fitnessExpiry || null,
+        permitExpiry: form.permitExpiry || null,
+      });
     } finally { setSubmitting(false); }
   };
+
+  const odometerWarnings = initialData
+    ? getOdometerWarnings(form.currentOdometer, initialData.currentOdometer, 'Vehicle odometer')
+    : [];
 
   return (
     <Box component="form" onSubmit={handleSubmit} sx={{ p:3, display:'flex', flexDirection:'column', gap:2 }}>
       {Object.keys(errors).length > 0 && <Alert severity="error">Please fix the errors below</Alert>}
+      {odometerWarnings.map((w, idx) => <Alert key={idx} severity="warning">{w}</Alert>)}
       <TextField label="Registration Number" name="registrationNumber" value={form.registrationNumber} onChange={handleChange} error={!!errors.registrationNumber} helperText={errors.registrationNumber} fullWidth />
       <TextField label="Model" name="model" value={form.model} onChange={handleChange} error={!!errors.model} helperText={errors.model} fullWidth />
       <TextField label="Year" name="year" type="number" value={form.year} onChange={handleChange} error={!!errors.year} helperText={errors.year} fullWidth />
@@ -82,6 +100,17 @@ const VehicleForm = ({ initialData = null, onSubmit, onCancel }) => {
         <MenuItem value="rented">Rented</MenuItem>
         <MenuItem value="maintenance">Maintenance</MenuItem>
       </TextField>
+      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'var(--vc2-navy)', mt: 1 }}>
+        Document Expiry Dates
+      </Typography>
+      <Stack direction="row" gap={2}>
+        <TextField label="Insurance Expiry" name="insuranceExpiry" type="date" value={form.insuranceExpiry} onChange={handleChange} fullWidth slotProps={{ inputLabel: { shrink: true } }} />
+        <TextField label="PUC Expiry" name="pucExpiry" type="date" value={form.pucExpiry} onChange={handleChange} fullWidth slotProps={{ inputLabel: { shrink: true } }} />
+      </Stack>
+      <Stack direction="row" gap={2}>
+        <TextField label="Fitness Expiry" name="fitnessExpiry" type="date" value={form.fitnessExpiry} onChange={handleChange} fullWidth slotProps={{ inputLabel: { shrink: true } }} />
+        <TextField label="Permit Expiry" name="permitExpiry" type="date" value={form.permitExpiry} onChange={handleChange} fullWidth slotProps={{ inputLabel: { shrink: true } }} />
+      </Stack>
       <FormControlLabel control={<Checkbox name="hasEmi" checked={form.hasEmi} onChange={handleChange} />} label="Has EMI" />
       {form.hasEmi && (
         <>

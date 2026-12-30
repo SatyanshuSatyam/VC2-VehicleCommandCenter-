@@ -15,6 +15,7 @@ The seed data models a 7-car Toyota fleet in Gujarat (Innova Crysta, HyCross, Fo
 - Expenses: fuel (litres + price), servicing, repair, insurance, tyre, EMI, driver pay; optional receipt upload
 - EMI payments: monthly summary, overdue highlighting, mark-as-paid
 - Dashboard and analytics: monthly income vs expenses, per-car break-even, profit margin, top earners
+- AI Support Assistant: VC2-only scoped chat helper for navigation/troubleshooting, with privacy redaction, jailbreak resistance and escalation to support tickets
 
 ## Tech stack
 
@@ -33,18 +34,19 @@ src/                    React app
   components/           layout, common, forms, charts
   context/              AuthContext, FleetContext
   pages/                Dashboard, Analytics, Vehicles, Drivers, Clients,
-                        Bookings, Trips, Expenses, EMIPayments, Login
+                        Bookings, Trips, Expenses, EMIPayments, Support, Login
+  components/support/   floating SupportAssistant widget
   services/             axios API clients
-  utils/                formatters, validators, constants
+  utils/                formatters, validators, constants, support error capture
 server/                 Express API
   config/               Sequelize connection
-  controllers/          request handlers
+  controllers/          request handlers (including support tickets/assistant)
   middleware/           auth, upload, errors
-  models/               User, Vehicle, Driver, Client, Booking, Trip, Expense, EMIPayment
-  routes/               /api/* route definitions
+  models/               User, Vehicle, Driver, Client, Booking, Trip, Expense, EMIPayment, SupportTicket
+  routes/               /api/* route definitions (including /api/support)
   seeders/              realistic demo data
-  utils/                trip earnings, driver cost, EMI, profitability
-docs/                   QA checklist
+  utils/                trip earnings, driver cost, EMI, profitability, support KB & AI safety
+docs/                   QA checklist, project details, AI support design
 ```
 
 ## Prerequisites
@@ -133,6 +135,26 @@ All routes except `/api/auth/login`, `/api/auth/register` and `/api/health` requ
 - `/api/expenses` — CRUD (multipart receipt on create/update)
 - `/api/emi` — CRUD + `PUT /:id/pay`, `GET /vehicle/:vehicleId`
 - `/api/analytics` — `dashboard`, `monthly`, `break-even`, `daily-log`
+- `/api/support` — `POST /assistant`, `POST /tickets`, `GET /tickets/mine`, admin `GET /tickets`, admin `PATCH /tickets/:id`
+
+## Support Assistant
+
+The floating Support Assistant (bottom-right on every page) helps users navigate VC2 and troubleshoot errors. It only answers VC2 questions, refuses off-topic/jailbreak/prompt-extraction requests, redacts PII/secrets before processing, and never sends database rows, user records or environment values to an external AI provider.
+
+- **Local model subagent (recommended, free):** set `AI_PROVIDER=ollama` and `OLLAMA_MODEL` (recommended: `qwen2.5:3b`) with [Ollama](https://ollama.com) running locally. Every safe question is sent to the local model, whose relevance classifier decides whether it is about VC2 and refuses anything outside VC2; a deterministic post-classifier check also blocks clear off-topic requests. A second grounded stage answers relevant questions using curated KB excerpts. Only sanitized text is sent; no database rows, user records, tokens, secrets or environment values are shared. See `server/.env.example`.
+- **Built-in deterministic fallback:** if the local model is disabled/unavailable or returns invalid/unsafe output, the assistant uses `server/utils/supportKnowledge.js` and deterministic scope guards.
+- **Optional external provider:** when the local model is not configured, `AI_API_KEY` can enable an OpenAI-compatible chat completions API server-side with the same sanitized payload.
+- **Escalation:** when the assistant cannot help (or the user still needs help), users can raise a query to support as a ticket; the Support page (`/support`) tracks tickets, and admins can view all tickets and update status, priority and resolution notes.
+
+See [`docs/AI_SUPPORT.md`](docs/AI_SUPPORT.md) for architecture, environment variables, API details and manual verification steps.
+
+> New table: `support_tickets` is created from the `SupportTicket` model. In development, restart the API so `sequelize.sync()` creates it. For existing demo databases, `npm run seed` recreates all tables (**destructive**); production deployments should add the table via migration.
+
+## Deployment
+
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the free showcase deployment (Cloudflare Pages + Render free web service + Neon PostgreSQL + keep-alive monitor + optional S3-compatible upload storage). `render.yaml` defines the API service; `public/_redirects` provides SPA routing fallback.
+
+Health endpoints: `/api/health` (process liveness) and `/api/health/ready` (also pings PostgreSQL).
 
 ## Testing
 
@@ -141,6 +163,7 @@ Use `docs/QA_TEST_CHECKLIST.md` for manual end-to-end checks. There is no automa
 ## Notes
 
 - `.env` files are intentionally not committed. Copy the `.example` files.
-- Receipts are stored in `server/uploads/` and served at `/uploads/...`.
+- Receipts are stored in `server/uploads/` (local dev) or an optional S3-compatible bucket (`S3_*` env vars), and served at `/uploads/...`.
 - `server/config/database.js` uses `sequelize.sync()` in development (creates missing tables, does not alter existing ones). Re-run `npm run seed` after model changes.
-- For production, add migrations and set `NODE_ENV=production`, a strong `JWT_SECRET`, and a locked-down `CLIENT_ORIGIN`.
+- For production, set `NODE_ENV=production`, a strong `JWT_SECRET`, and a locked-down `CLIENT_ORIGIN` (comma-separated list allowed). Use `DB_SSL=true` for hosted PostgreSQL and `DB_SYNC_ON_START=true` only if you want idempotent table creation on boot.
+- AI provider settings are optional and live in `server/.env` (local Ollama: `AI_PROVIDER`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT_MS`; optional external: `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, `AI_TIMEOUT_MS`). Never commit real keys or share them in support tickets.

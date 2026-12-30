@@ -37,3 +37,49 @@ export const RENTAL_TYPE_LABELS = {
   monthly: 'Monthly',
   'per-km': 'Per KM',
 };
+
+export const SUPPORT_CATEGORIES = [
+  { value: 'login', label: 'Login / Session' },
+  { value: 'navigation', label: 'Navigation / General' },
+  { value: 'vehicles', label: 'Vehicles' },
+  { value: 'drivers', label: 'Drivers' },
+  { value: 'clients', label: 'Clients' },
+  { value: 'bookings', label: 'Bookings' },
+  { value: 'trips', label: 'Trips / Logbook' },
+  { value: 'expenses', label: 'Expenses' },
+  { value: 'emi', label: 'EMI Payments' },
+  { value: 'analytics', label: 'Analytics / Dashboard' },
+  { value: 'technical', label: 'Technical / Error' },
+  { value: 'other', label: 'Other' },
+];
+
+export const SUPPORT_CATEGORY_LABELS = SUPPORT_CATEGORIES.reduce((acc, item) => {
+  acc[item.value] = item.label;
+  return acc;
+}, {});
+
+export const SUPPORT_PRIORITY_LABELS = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+};
+
+export const SUPPORT_STATUS_LABELS = {
+  open: 'Open',
+  'in-progress': 'In Progress',
+  resolved: 'Resolved',
+  closed: 'Closed',
+};
+
+export const SUPPORT_STATUS_COLORS = {
+  open: 'info',
+  'in-progress': 'warning',
+  resolved: 'success',
+  closed: 'default',
+};
+
+export const SUPPORT_PRIORITY_COLORS = {
+  low: 'default',
+  medium: 'info',
+  high: 'error',
+};

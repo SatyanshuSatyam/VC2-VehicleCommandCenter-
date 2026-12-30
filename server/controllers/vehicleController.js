@@ -1,10 +1,13 @@
 const { Vehicle, EMIPayment, Booking, sequelize } = require('../models');
 const { calculateEMI, calculateVehicleProfitability } = require('../utils/calculations');
 const { QueryTypes } = require('sequelize');
+const { buildDocumentAlerts, DEFAULT_DOCUMENT_WINDOW_DAYS } = require('../utils/fleetAlerts');
+const { checkOdometerReading } = require('../utils/odometer');
 
 const VEHICLE_FIELDS = [
   'registrationNumber', 'model', 'year', 'color', 'seatingCapacity', 'fuelType',
   'purchaseDate', 'purchasePrice', 'currentOdometer', 'status', 'notes',
+  'insuranceExpiry', 'pucExpiry', 'fitnessExpiry', 'permitExpiry',
   'hasEmi', 'emiLoanAmount', 'emiInterestRate', 'emiTenureMonths', 'emiStartDate',
   'emiPaidInstallments',
 ];
@@ -41,6 +44,18 @@ exports.getAllVehicles = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
+exports.getDocumentAlerts = async (req, res, next) => {
+  try {
+    const parsedDays = parseInt(req.query.days, 10);
+    const days = Number.isFinite(parsedDays)
+      ? Math.min(365, Math.max(1, parsedDays))
+      : DEFAULT_DOCUMENT_WINDOW_DAYS;
+    const vehicles = await Vehicle.findAll({ order: [['model', 'ASC']] });
+    const alerts = buildDocumentAlerts(vehicles.map((v) => v.toJSON()), days);
+    res.json({ success: true, windowDays: days, count: alerts.length, data: alerts });
+  } catch (e) { next(e); }
+};
+
 exports.getVehicleById = async (req, res, next) => {
   try {
     const v = await Vehicle.findByPk(req.params.id, {
@@ -74,6 +89,12 @@ exports.updateVehicle = async (req, res, next) => {
 
     const data = pick(req.body);
     const touchesEmi = EMI_KEYS.some((key) => data[key] !== undefined);
+    const warnings = [];
+    if (data.currentOdometer !== undefined && data.currentOdometer !== null && data.currentOdometer !== '') {
+      warnings.push(...new Set([
+        ...checkOdometerReading({ reading: data.currentOdometer, lastReading: v.currentOdometer, label: 'Vehicle odometer' }),
+      ]));
+    }
 
     const result = await sequelize.transaction(async (t) => {
       if (touchesEmi) {
@@ -116,7 +137,7 @@ exports.updateVehicle = async (req, res, next) => {
       return v;
     });
 
-    res.json({ success: true, data: result });
+    res.json({ success: true, data: result, warnings });
   } catch (e) { next(e); }
 };
 
