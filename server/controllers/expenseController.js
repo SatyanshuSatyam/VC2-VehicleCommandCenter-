@@ -1,4 +1,9 @@
 const { Expense, Vehicle, Trip } = require('../models');
+const {
+  persistUpload,
+  removeUploadedFile,
+  deleteStoredFile,
+} = require('../utils/fileStorage');
 
 const EXPENSE_FIELDS = [
   'vehicleId', 'tripId', 'category', 'amount', 'fuelLitres', 'fuelPricePerLitre',
@@ -42,30 +47,50 @@ exports.getExpenseById = async (req, res, next) => {
 };
 
 exports.createExpense = async (req, res, next) => {
+  let stored = null;
   try {
     const data = sanitize(req.body);
     if (!data.vehicleId || !data.category || data.amount === undefined || !data.date || !data.description) {
+      await removeUploadedFile(req.file);
       return res.status(400).json({
         success: false,
         message: 'Vehicle, category, amount, date and description are required',
       });
     }
-    if (req.file) data.receiptUrl = '/uploads/' + req.file.filename;
+    if (req.file) {
+      stored = await persistUpload(req.file);
+      data.receiptUrl = stored.url;
+    }
     const row = await Expense.create(data);
     res.status(201).json({ success: true, data: row });
-  } catch (e) { next(e); }
+  } catch (e) {
+    if (stored) await deleteStoredFile(stored.url);
+    else await removeUploadedFile(req.file);
+    next(e);
+  }
 };
 
 exports.updateExpense = async (req, res, next) => {
+  let stored = null;
   try {
     const row = await Expense.findByPk(req.params.id);
-    if (!row) return res.status(404).json({ success: false, message: 'Expense not found' });
+    if (!row) {
+      await removeUploadedFile(req.file);
+      return res.status(404).json({ success: false, message: 'Expense not found' });
+    }
 
     const data = sanitize(req.body);
-    if (req.file) data.receiptUrl = '/uploads/' + req.file.filename;
+    if (req.file) {
+      stored = await persistUpload(req.file);
+      data.receiptUrl = stored.url;
+    }
     await row.update(data);
     res.json({ success: true, data: row });
-  } catch (e) { next(e); }
+  } catch (e) {
+    if (stored) await deleteStoredFile(stored.url);
+    else await removeUploadedFile(req.file);
+    next(e);
+  }
 };
 
 exports.deleteExpense = async (req, res, next) => {

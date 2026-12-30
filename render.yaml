@@ -1,0 +1,57 @@
+services:
+  - type: web
+    name: vc2-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_SSL
+        value: "true"
+      - key: DB_SYNC_ON_START
+        value: "true"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRE
+        value: 7d
+      - key: CLIENT_ORIGIN
+        sync: false
+      # External OpenAI-compatible provider (e.g. Groq free tier or Gemini
+      # OpenAI-compatible endpoint). If AI_API_KEY is empty, the assistant
+      # safely falls back to the built-in deterministic knowledge base.
+      - key: AI_PROVIDER
+        value: openai
+      - key: AI_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: AI_MODEL
+        value: llama-3.3-70b-versatile
+      - key: AI_TIMEOUT_MS
+        value: "15000"
+      - key: AI_API_KEY
+        sync: false
+      # Optional S3-compatible upload storage (Cloudflare R2 / B2 / S3).
+      # Leave empty to use ephemeral local disk (files reset on restart).
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false

@@ -1,17 +1,16 @@
 const multer = require('multer');
 const path   = require('path');
-const fs     = require('fs');
+const { uploadsDir, isRemoteStorageEnabled } = require('../utils/fileStorage');
 
-const uploadsDir = path.join(__dirname, '..', 'uploads');
-fs.mkdirSync(uploadsDir, { recursive: true });
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadsDir),
-  filename:    (req, file, cb) => {
-    const safe = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
-    cb(null, Date.now() + '-' + safe);
-  },
-});
+const storage = isRemoteStorageEnabled()
+  ? multer.memoryStorage()
+  : multer.diskStorage({
+      destination: (req, file, cb) => cb(null, uploadsDir),
+      filename:    (req, file, cb) => {
+        const safe = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, '_');
+        cb(null, Date.now() + '-' + safe);
+      },
+    });
 
 const fileFilter = (req, file, cb) => {
   if (/jpeg|jpg|png|webp|pdf/.test(path.extname(file.originalname).toLowerCase())) {

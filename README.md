@@ -150,6 +150,12 @@ See [`docs/AI_SUPPORT.md`](docs/AI_SUPPORT.md) for architecture, environment var
 
 > New table: `support_tickets` is created from the `SupportTicket` model. In development, restart the API so `sequelize.sync()` creates it. For existing demo databases, `npm run seed` recreates all tables (**destructive**); production deployments should add the table via migration.
 
+## Deployment
+
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the free showcase deployment (Cloudflare Pages + Render free web service + Neon PostgreSQL + keep-alive monitor + optional S3-compatible upload storage). `render.yaml` defines the API service; `public/_redirects` provides SPA routing fallback.
+
+Health endpoints: `/api/health` (process liveness) and `/api/health/ready` (also pings PostgreSQL).
+
 ## Testing
 
 Use `docs/QA_TEST_CHECKLIST.md` for manual end-to-end checks. There is no automated test suite yet.
@@ -157,7 +163,7 @@ Use `docs/QA_TEST_CHECKLIST.md` for manual end-to-end checks. There is no automa
 ## Notes
 
 - `.env` files are intentionally not committed. Copy the `.example` files.
-- Receipts are stored in `server/uploads/` and served at `/uploads/...`.
+- Receipts are stored in `server/uploads/` (local dev) or an optional S3-compatible bucket (`S3_*` env vars), and served at `/uploads/...`.
 - `server/config/database.js` uses `sequelize.sync()` in development (creates missing tables, does not alter existing ones). Re-run `npm run seed` after model changes.
-- For production, add migrations and set `NODE_ENV=production`, a strong `JWT_SECRET`, and a locked-down `CLIENT_ORIGIN`.
+- For production, set `NODE_ENV=production`, a strong `JWT_SECRET`, and a locked-down `CLIENT_ORIGIN` (comma-separated list allowed). Use `DB_SSL=true` for hosted PostgreSQL and `DB_SYNC_ON_START=true` only if you want idempotent table creation on boot.
 - AI provider settings are optional and live in `server/.env` (local Ollama: `AI_PROVIDER`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT_MS`; optional external: `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, `AI_TIMEOUT_MS`). Never commit real keys or share them in support tickets.
